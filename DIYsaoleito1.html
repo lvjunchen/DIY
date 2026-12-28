@@ -1,0 +1,1956 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DIY扫雷">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#f4f6f9">
+<title>DIY扫雷</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{height:100%}
+html,body{margin:0;padding:0;background:var(--bg,#f4f6f9);color:var(--text,#1a2433);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;overscroll-behavior:none}
+body{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;align-items:center;padding:calc(6px + env(safe-area-inset-top)) 8px calc(3px + env(safe-area-inset-bottom));gap:6px}
+@keyframes bs1{0%,100%{transform:translate(0,0)}20%{transform:translate(-6px,4px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-2px)}}
+@keyframes bs2{0%,100%{transform:translate(0,0)}10%{transform:translate(-12px,8px)}20%{transform:translate(10px,-6px)}30%{transform:translate(-8px,5px)}40%{transform:translate(6px,-4px)}50%{transform:translate(-5px,3px)}60%{transform:translate(4px,-2px)}80%{transform:translate(-2px,1px)}}
+@keyframes bsc{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(-8px,6px) rotate(-3deg)}50%{transform:translate(6px,-4px) rotate(3deg)}75%{transform:translate(-4px,2px) rotate(-2deg)}}
+@keyframes bss{0%,100%{transform:translate(0,0)}25%{transform:translate(-3px,2px)}50%{transform:translate(2px,-1px)}75%{transform:translate(-1px,1px)}}
+body[data-boom-anim="explode"]{animation:bs1 .4s ease-out}
+body[data-boom-anim="nuke"]{animation:bs2 .8s ease-out}
+body[data-boom-anim="cartoon"]{animation:bsc .6s ease-out}
+body[data-boom-anim="lava"]{animation:bss .9s ease-out}
+body[data-boom-anim="flash"]{animation:bs1 .2s ease-out}
+body[data-boom-anim="portal"]{animation:bss 1s ease-out}
+body[data-boom-anim="lightning"]{animation:bs2 .5s ease-out}
+body[data-boom-anim="shatter"]{animation:bsc .7s ease-out}
+body[data-boom-anim="acid"]{animation:bss 1.1s ease-out}
+.boom-flash{position:fixed;inset:0;pointer-events:none;z-index:360;animation-fill-mode:forwards}
+@keyframes ff{from{opacity:1}to{opacity:0}}
+.boom-flash[data-kind="explode"]{background:radial-gradient(circle,rgba(255,60,40,.85),rgba(255,30,20,.4) 40%,transparent 80%);animation:ff .5s ease-out forwards}
+.boom-flash[data-kind="nuke"]{background:radial-gradient(circle,rgba(255,255,255,.95),rgba(255,80,40,.7) 30%,rgba(255,20,10,.4) 60%,transparent 100%);animation:ff .8s ease-out forwards}
+.boom-flash[data-kind="cartoon"]{background:linear-gradient(45deg,rgba(255,60,200,.7),rgba(255,220,0,.7),rgba(60,180,255,.7));animation:ff .6s ease-out forwards}
+.boom-flash[data-kind="glitch"]{background:repeating-linear-gradient(0deg,rgba(0,0,0,.85) 0 2px,transparent 2px 4px);animation:ff .6s steps(12) forwards}
+.boom-flash[data-kind="lava"]{background:radial-gradient(circle at 50% 100%,rgba(255,140,0,.85),rgba(255,60,0,.5) 40%,transparent 80%);animation:ff .9s ease-out forwards}
+.boom-flash[data-kind="flash"]{background:#fff;animation:ff .35s ease-out forwards}
+.boom-flash[data-kind="portal"]{background:radial-gradient(circle at 50% 50%,rgba(0,0,0,.92) 0,rgba(60,0,90,.7) 30%,transparent 70%);animation:pi .7s ease-out forwards}
+@keyframes pi{0%{opacity:1;transform:scale(2.4)}100%{opacity:0;transform:scale(.4)}}
+.boom-flash[data-kind="lightning"]{background:linear-gradient(120deg,transparent 40%,rgba(180,220,255,.9) 47%,#fff 50%,rgba(180,220,255,.9) 53%,transparent 60%);animation:lb .3s steps(3) forwards}
+@keyframes lb{0%{opacity:0}20%{opacity:1}40%{opacity:0}60%{opacity:1}100%{opacity:0}}
+.boom-flash[data-kind="shatter"]{background:linear-gradient(45deg,transparent 48%,rgba(255,255,255,.9) 49.5%,rgba(255,255,255,.9) 50.5%,transparent 52%),linear-gradient(-45deg,transparent 48%,rgba(255,255,255,.9) 49.5%,rgba(255,255,255,.9) 50.5%,transparent 52%),linear-gradient(135deg,transparent 48%,rgba(255,255,255,.8) 49.5%,rgba(255,255,255,.8) 50.5%,transparent 52%),radial-gradient(circle at 50% 50%,rgba(200,220,255,.6),transparent 60%);animation:so .5s ease-out forwards}
+@keyframes so{0%{opacity:1;transform:scale(1.3)}100%{opacity:0;transform:scale(1.6)}}
+.boom-flash[data-kind="acid"]{background:linear-gradient(to top,rgba(80,220,60,.9),rgba(120,255,80,.6) 30%,transparent 70%);animation:ar .9s ease-out forwards}
+@keyframes ar{0%{opacity:1;transform:translateY(15%)}100%{opacity:0;transform:translateY(-35%)}}
+#boom-video{position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;pointer-events:none;z-index:365;display:none;background:#000}
+#boom-video.show{display:block}
+.topbar{width:100%;max-width:560px;flex-shrink:0;display:flex;align-items:center;gap:6px;background:var(--panel,#fff);border-radius:14px;padding:6px 8px;box-shadow:var(--topbar-shadow,0 2px 10px rgba(0,0,0,.08));position:relative}
+.menu-btn{width:40px;height:40px;flex-shrink:0;border:none;background:transparent;color:var(--text-muted,#4a5568);font-size:22px;line-height:1;cursor:pointer;border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:inherit}
+.stat{flex:1;min-width:0;display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;font-size:16px;font-weight:700;color:var(--text,#1a2433);white-space:nowrap;overflow:hidden}
+.stat.right{justify-content:flex-end;gap:6px}
+.stat-icon{font-size:14px;opacity:.8}
+#time{font-size:15px}
+.pause-btn{width:28px;height:28px;border-radius:50%;border:none;background:rgba(128,128,128,.15);color:var(--text-muted,#4a5568);display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit;padding:0;flex-shrink:0}
+.pause-btn svg{display:block}
+.pause-btn [data-icon-off]{display:none}
+.pause-btn[data-state="paused"] [data-icon-on]{display:none}
+.pause-btn[data-state="paused"] [data-icon-off]{display:block}
+body[data-paused="true"] #board-viewport,body[data-paused="true"] .actionbar{opacity:.35;pointer-events:none;filter:blur(1.5px)}
+.face{position:absolute;left:50%;top:50%;width:42px;height:42px;margin-left:-21px;margin-top:-21px;border-radius:50%;border:none;background:var(--face-bg,rgba(0,0,0,.06));font-size:24px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;z-index:2;overflow:hidden}
+.face img{width:100%;height:100%;object-fit:contain;border-radius:50%;pointer-events:none;display:block}
+.levels{display:flex;gap:6px;width:100%;max-width:560px;flex-shrink:0}
+.lv{flex:1;padding:8px 0;border-radius:10px;border:1px solid var(--border,rgba(0,0,0,.08));background:var(--panel,#fff);color:var(--text-muted,#4a5568);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;position:relative}
+.lv.active{background:#2f6fed;border-color:#2f6fed;color:#fff;box-shadow:0 0 14px rgba(47,111,237,.45)}
+.lv.insane{background:linear-gradient(135deg,#b91c1c,#7f1d1d);border-color:#b91c1c;color:#fff}
+.lv.insane.active{background:linear-gradient(135deg,#dc2626,#991b1b);box-shadow:0 0 16px rgba(220,38,38,.55)}
+.lv .dot{position:absolute;top:4px;right:6px;width:6px;height:6px;border-radius:50%;background:#2f6fed}
+#board-viewport{width:100%;max-width:560px;flex:1 1 0;min-height:80px;overflow:hidden;touch-action:none;border-radius:12px;padding:4px;position:relative;overscroll-behavior:contain}
+#board-stage{transform-origin:0 0;display:block;width:max-content;position:relative}
+#board{display:grid;gap:2px;--cell:32px}
+#sel-box{position:absolute;pointer-events:none;display:none;border:2px dashed var(--sel-box-color,#f59e0b);border-radius:6px;z-index:3}
+.cell{display:flex;align-items:center;justify-content:center;border-radius:4px;background:var(--cell-hidden,linear-gradient(160deg,#d6dbe3,#c1c8d3));color:var(--cell-text,#1a2433);font-weight:800;font-size:calc(var(--cell,32px)*.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 1px 2px rgba(0,0,0,.12);line-height:1;overflow:hidden;position:relative}
+.cell.revealed{background:var(--cell-revealed,#fff);box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);color:var(--cell-revealed-text,#1a2433)}
+.cell.flagged{color:#d97706}
+.cell.question{color:#2f6fed}
+.cell.mine{background:#ef4444}
+.cell.boom{background:#b91c1c;color:#fff}
+.cell.wrong{background:#7f1d1d}
+.cell.selected{outline:3px solid var(--sel-outline,#f59e0b);outline-offset:-3px;z-index:2}
+.cell.hint-safe{box-shadow:inset 0 0 0 3px #22c55e}
+.cell.hint-mine{box-shadow:inset 0 0 0 3px #ef4444}
+.cell.hint-guess{box-shadow:inset 0 0 0 3px #f59e0b}
+.cell.n1{color:#1565c0}.cell.n2{color:#2e7d32}.cell.n3{color:#d32f2f}.cell.n4{color:#512da8}
+.cell.n5{color:#8d4a1f}.cell.n6{color:#00838f}.cell.n7{color:#37474f}.cell.n8{color:#546e7a}
+body[data-numstyle="rounded"] .cell.revealed[class*=" n"]{font-weight:900;font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
+body[data-numstyle="rounded"] .cell.revealed.n1{color:#0b6cd6}body[data-numstyle="rounded"] .cell.revealed.n2{color:#0e9b4a}body[data-numstyle="rounded"] .cell.revealed.n3{color:#e0263c}body[data-numstyle="rounded"] .cell.revealed.n4{color:#7b2cf5}body[data-numstyle="rounded"] .cell.revealed.n5{color:#a04900}body[data-numstyle="rounded"] .cell.revealed.n6{color:#008f99}body[data-numstyle="rounded"] .cell.revealed.n7{color:#2d2d2d}body[data-numstyle="rounded"] .cell.revealed.n8{color:#666}
+body[data-numstyle="neon"] .cell.revealed.n1{color:#00d5ff;text-shadow:0 0 8px #00d5ff}body[data-numstyle="neon"] .cell.revealed.n2{color:#00ff8c;text-shadow:0 0 8px #00ff8c}body[data-numstyle="neon"] .cell.revealed.n3{color:#ff2d6f;text-shadow:0 0 8px #ff2d6f}body[data-numstyle="neon"] .cell.revealed.n4{color:#b466ff;text-shadow:0 0 8px #b466ff}body[data-numstyle="neon"] .cell.revealed.n5{color:#ff9e2c;text-shadow:0 0 8px #ff9e2c}body[data-numstyle="neon"] .cell.revealed.n6{color:#26f0d8;text-shadow:0 0 8px #26f0d8}body[data-numstyle="neon"] .cell.revealed.n7{color:#8a9bb5}body[data-numstyle="neon"] .cell.revealed.n8{color:#a0a0a0}
+body[data-numstyle="outline"] .cell.revealed[class*=" n"]{font-weight:900;color:#fff;-webkit-text-stroke:1.4px currentColor;paint-order:stroke fill}
+body[data-numstyle="outline"] .cell.revealed.n1{-webkit-text-stroke-color:#1565c0}body[data-numstyle="outline"] .cell.revealed.n2{-webkit-text-stroke-color:#2e7d32}body[data-numstyle="outline"] .cell.revealed.n3{-webkit-text-stroke-color:#d32f2f}body[data-numstyle="outline"] .cell.revealed.n4{-webkit-text-stroke-color:#512da8}body[data-numstyle="outline"] .cell.revealed.n5{-webkit-text-stroke-color:#8d4a1f}body[data-numstyle="outline"] .cell.revealed.n6{-webkit-text-stroke-color:#00838f}body[data-numstyle="outline"] .cell.revealed.n7{-webkit-text-stroke-color:#37474f}body[data-numstyle="outline"] .cell.revealed.n8{-webkit-text-stroke-color:#546e7a}
+body[data-numstyle="pixel"] .cell.revealed[class*=" n"]{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;-webkit-font-smoothing:none}
+body[data-numstyle="pixel"] .cell.revealed.n1{color:#1c3d94}body[data-numstyle="pixel"] .cell.revealed.n2{color:#1f5c2a}body[data-numstyle="pixel"] .cell.revealed.n3{color:#8f1a1a}body[data-numstyle="pixel"] .cell.revealed.n4{color:#3a1f7a}body[data-numstyle="pixel"] .cell.revealed.n5{color:#6b3410}body[data-numstyle="pixel"] .cell.revealed.n6{color:#0a5a63}body[data-numstyle="pixel"] .cell.revealed.n7{color:#222}body[data-numstyle="pixel"] .cell.revealed.n8{color:#555}
+.actionbar{width:100%;max-width:480px;display:flex;gap:8px;flex-shrink:0;justify-content:center;position:relative;min-height:44px;z-index:6}
+.act{flex:1;max-width:150px;padding:var(--btn-padding-y,12px) 0;border-radius:12px;border:1px solid var(--border,rgba(0,0,0,.08));background:var(--btn-secondary-bg,var(--panel,#fff));color:var(--btn-secondary-fg,#4a5568);font-family:var(--btn-font-family,inherit);font-weight:var(--btn-font-weight,700);font-size:var(--btn-font-size,15px);cursor:pointer;display:flex;align-items:center;justify-content:center;letter-spacing:.02em;position:relative}
+.act.primary{background:var(--btn-primary-bg,#2f6fed);border-color:var(--btn-primary-bg,#2f6fed);color:var(--btn-primary-fg,#fff)}
+.act.muted{opacity:.4}
+.ended-bar{width:100%;max-width:560px;flex-shrink:0;display:none;justify-content:center;align-items:center;padding:2px 0}
+.ended-bar.show{display:flex}
+.ended-bar button{padding:10px 32px;border-radius:999px;border:none;background:linear-gradient(135deg,#ff3b30,#ff9500);color:#fff;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;box-shadow:0 6px 20px rgba(255,59,48,.45);display:flex;align-items:center;gap:8px}
+.ended-bar button svg{width:16px;height:16px}
+.tools{width:100%;max-width:560px;flex-shrink:0;display:flex;justify-content:center;align-items:center;gap:6px;padding:0 4px;position:relative;z-index:1}
+.icon-btn{position:relative;width:30px;height:30px;flex:0 0 30px;border-radius:8px;border:none;background:transparent;color:var(--icon-color,#2d3748);display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit;padding:0;filter:var(--icon-shadow,none)}
+.icon-btn.muted{opacity:.38}
+.icon-btn svg{width:17px;height:17px;display:block}
+.icon-btn [data-icon-off]{display:none}
+.icon-btn[data-state="off"] [data-icon-on]{display:none}
+.icon-btn[data-state="off"] [data-icon-off]{display:block}
+.badge{position:absolute;top:-1px;right:-2px;min-width:12px;height:12px;border-radius:6px;background:#2f6fed;color:#fff;font-size:8px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 3px;border:1.5px solid var(--bg,#f4f6f9);line-height:1;filter:none}
+.badge.zero{background:#94a3b8}
+.icon-group{display:flex;align-items:center;gap:2px}
+.hint{margin:0;font-size:11px;color:var(--text-dim,#8a94a4);text-align:center;line-height:1.4;flex-shrink:0}
+.toast{position:fixed;left:50%;bottom:calc(60px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:rgba(20,26,36,.96);border:1px solid #33415a;color:#fff;padding:10px 20px;border-radius:30px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s;z-index:400;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:200;padding:24px}
+.modal-mask.show{display:flex}
+.modal{background:var(--panel,#fff);border:1px solid var(--border,rgba(0,0,0,.1));border-radius:18px;padding:22px 20px 18px;width:100%;max-width:340px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal h3{margin:0 0 14px;font-size:20px;color:var(--text,#1a2433)}
+.modal p{margin:0 0 14px;font-size:14px;color:var(--text-muted,#4a5568);line-height:1.5}
+.modal p.compare{color:#d97706;font-weight:700}
+.modal .row{display:flex;gap:10px}
+.modal button{flex:1;padding:13px 0;border-radius:12px;border:1px solid var(--border,rgba(0,0,0,.1));background:var(--hover,rgba(0,0,0,.04));color:var(--text,#1a2433);font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+.modal button.danger{background:#b23b3b;border-color:#b23b3b;color:#fff}
+.modal button.safe{background:#2f6fed;border-color:#2f6fed;color:#fff}
+.drawer-mask{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:300}
+.drawer-mask.show{display:block}
+.drawer{position:absolute;top:0;left:0;bottom:0;width:84%;max-width:360px;background:var(--panel,#fff);display:flex;flex-direction:column;transform:translateX(-100%);transition:transform .25s}
+.drawer-mask.show .drawer{transform:translateX(0)}
+.drawer-header{display:flex;align-items:center;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 16px 12px;border-bottom:1px solid var(--border,rgba(0,0,0,.08))}
+.drawer-header h3{margin:0;font-size:17px;color:var(--text,#1a2433)}
+.drawer-close{width:34px;height:34px;border-radius:50%;border:none;background:var(--hover,rgba(0,0,0,.05));color:var(--text,#1a2433);font-size:20px;line-height:1;cursor:pointer;font-family:inherit}
+.drawer-body{flex:1;overflow-y:auto;padding:12px;-webkit-overflow-scrolling:touch}
+.drawer-body .empty{text-align:center;color:var(--text-dim,#8a94a4);font-size:14px;padding:40px 0}
+.rec{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--hover,rgba(0,0,0,.04));border-radius:10px;margin-bottom:8px;font-size:13px;color:var(--text,#1a2433)}
+.rec-lv{color:#d97706;font-weight:700;width:42px;flex-shrink:0}
+.rec-time{color:var(--link,#1565c0);font-weight:700}
+.rec-cont{color:#ea580c;font-size:11px}
+.rec-hint{color:var(--link,#1565c0);font-size:11px}
+.rec-date{color:var(--text-dim,#8a94a4);font-size:11px;margin-left:auto;white-space:nowrap}
+.drawer-footer{padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--border,rgba(0,0,0,.08))}
+.drawer-footer button{width:100%;padding:12px 0;border-radius:10px;border:1px solid #7a2b2b;background:#5a1f1f;color:#ffb4b4;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+#settings-mask{background:rgba(0,0,0,.35)}
+.settings-panel{background:var(--glass-bg,rgba(255,255,255,.82));backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid var(--border,rgba(0,0,0,.1));border-radius:18px;width:100%;max-width:420px;max-height:88vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.settings-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border,rgba(0,0,0,.08))}
+.settings-header h3{margin:0;font-size:17px;display:flex;align-items:center;gap:8px;color:var(--text,#1a2433)}
+.settings-header h3 svg{width:18px;height:18px;opacity:.85}
+.settings-body{overflow-y:auto;padding:8px 16px 20px;-webkit-overflow-scrolling:touch}
+.category{border-bottom:1px solid var(--border,rgba(0,0,0,.06))}
+.category:last-child{border-bottom:none}
+.category-header{width:100%;display:flex;justify-content:space-between;align-items:center;padding:12px 0;background:transparent;border:none;color:var(--text,#1a2433);font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;text-align:left}
+.cat-title{display:flex;align-items:center;gap:8px}
+.cat-icon{width:16px;height:16px;flex-shrink:0;opacity:.85}
+.category-header .chevron{width:14px;height:14px;color:var(--text-muted,#4a5568);transition:transform .2s;flex-shrink:0}
+.category.collapsed .chevron{transform:rotate(-90deg)}
+.category.collapsed .category-body{display:none}
+.category-body{padding:4px 0 12px}
+.settings-group{margin-bottom:14px}
+.settings-label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--text-muted,#4a5568);margin-bottom:8px}
+.label-icon{width:14px;height:14px;flex-shrink:0;opacity:.72}
+.sub-label{font-size:11px;font-weight:600;color:var(--text-dim,#8a94a4);margin:8px 0 5px}
+.preview-hint{font-size:11px;color:var(--text-dim,#8a94a4);margin-bottom:6px;font-style:italic}
+.option-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+.option{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 3px;border-radius:9px;border:2px solid var(--border,rgba(0,0,0,.08));background:var(--hover,rgba(0,0,0,.04));color:var(--text-muted,#4a5568);font-size:10px;font-weight:600;cursor:pointer;font-family:inherit}
+.option.selected{border-color:#2f6fed;background:rgba(47,111,237,.15);color:var(--text-strong,#1a2433)}
+.opt-preview{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;background:var(--opt-preview-bg,#e2e6ec)}
+.opt-preview img{width:100%;height:100%;object-fit:contain;border-radius:7px}
+.diy-editor{margin-top:8px;padding:10px;background:var(--diy-bg,rgba(0,0,0,.05));border-radius:10px;display:none}
+.diy-editor.show{display:block}
+.diy-row{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:12px}
+.diy-row:last-child{margin-bottom:0}
+.diy-row label{flex:1;color:var(--text-muted,#4a5568)}
+.diy-row input[type="color"]{width:42px;height:28px;border:none;border-radius:6px;background:transparent;cursor:pointer;padding:0}
+.diy-row input[type="text"]{width:56px;padding:4px 8px;background:var(--input-bg,#fff);border:1px solid var(--border,rgba(0,0,0,.1));border-radius:6px;color:var(--text,#1a2433);font-size:16px;text-align:center;font-family:inherit}
+.emoji-btn{width:28px;height:28px;flex:0 0 28px;border-radius:6px;border:1px solid var(--border,rgba(0,0,0,.1));background:var(--hover,rgba(0,0,0,.04));color:var(--text,#1a2433);font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit;padding:0}
+.preset-save{width:100%;padding:10px 0;border-radius:10px;border:1px dashed #2f6fed;background:rgba(47,111,237,.08);color:var(--link,#2f6fed);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:8px;display:flex;align-items:center;justify-content:center;gap:6px}
+.preset-save svg{width:14px;height:14px}
+.preset-item{display:flex;align-items:center;gap:6px;padding:8px 10px;background:var(--hover,rgba(0,0,0,.04));border-radius:8px;margin-bottom:6px;font-size:13px}
+.preset-item .name{flex:1;color:var(--text,#1a2433);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.preset-item button{padding:4px 10px;border-radius:6px;border:none;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit}
+.preset-item .apply{background:#2f6fed;color:#fff}
+.preset-item .del{background:#5a1f1f;color:#ffb4b4}
+.empty-preset{text-align:center;color:var(--text-dim,#8a94a4);font-size:12px;padding:12px 0}
+.local-block{margin-top:8px;padding:8px;background:var(--hover,rgba(0,0,0,.04));border-radius:10px;display:none}
+.local-block.show{display:block}
+.local-preview{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.local-thumb{width:44px;height:44px;border-radius:8px;flex-shrink:0;background:var(--diy-bg,rgba(0,0,0,.08));display:flex;align-items:center;justify-content:center;font-size:22px;overflow:hidden}
+.local-thumb img{width:100%;height:100%;object-fit:cover;border-radius:8px;display:block}
+.local-info{flex:1;min-width:0}
+.local-info .file-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--link,#2f6fed);font-weight:600;font-size:12px;margin-bottom:2px}
+.local-info .file-name.empty{color:var(--text-dim,#8a94a4);font-weight:400}
+.local-info .file-meta{font-size:10px;color:var(--text-dim,#8a94a4)}
+.local-actions{display:flex;gap:6px;flex-wrap:wrap}
+.local-actions button{padding:5px 10px;border-radius:6px;border:1px solid var(--border,rgba(0,0,0,.1));background:var(--panel,#fff);color:var(--text,#1a2433);font-size:11px;font-weight:700;cursor:pointer;font-family:inherit}
+.local-actions button.primary{background:#2f6fed;border-color:#2f6fed;color:#fff}
+.local-actions button.danger{border-color:#7a2b2b;color:#b91c1c}
+.upload-limit{font-size:10px;color:var(--text-dim,#8a94a4);margin-bottom:6px;line-height:1.4}
+.local-actions-btn{padding:5px 10px;border-radius:6px;border:1px solid var(--border,rgba(0,0,0,.1));background:var(--panel,#fff);color:var(--text,#1a2433);font-size:11px;font-weight:700;cursor:pointer;font-family:inherit}
+#emoji-picker-mask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:320}
+#emoji-picker-mask.show{display:flex}
+.emoji-panel{width:100%;max-width:500px;max-height:60vh;background:var(--panel,#fff);border-radius:18px 18px 0 0;display:flex;flex-direction:column;overflow:hidden;padding-bottom:env(safe-area-inset-bottom)}
+.emoji-panel-header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border,rgba(0,0,0,.08));font-size:14px;font-weight:700;color:var(--text,#1a2433)}
+.emoji-grid{flex:1;overflow-y:auto;padding:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px;-webkit-overflow-scrolling:touch}
+.emoji-grid button{aspect-ratio:1;border:none;border-radius:8px;background:transparent;font-size:24px;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;padding:0}
+#fw-canvas{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:350;display:none}
+#fw-canvas.show{display:block}
+@media (min-width:768px) and (orientation:landscape){
+body{padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:calc(12px + env(safe-area-inset-bottom));gap:8px}
+.topbar,.levels{max-width:620px}
+#board-viewport{max-width:900px}
+}
+@media (orientation:landscape) and (max-height:540px){
+body{gap:2px;padding:calc(1px + env(safe-area-inset-top)) 4px calc(1px + env(safe-area-inset-bottom))}
+.topbar{padding:1px 6px;border-radius:10px}
+.menu-btn{width:24px;height:24px;font-size:14px}
+.face{width:26px;height:26px;margin-left:-13px;margin-top:-13px;font-size:15px}
+.pause-btn{width:22px;height:22px}
+.pause-btn svg{width:12px;height:12px}
+.stat{font-size:12px}
+#time{font-size:11px}
+.stat-icon{font-size:10px}
+.levels{gap:3px}
+.lv{padding:3px 0;font-size:10px;border-radius:7px}
+.actionbar{gap:4px;max-width:380px}
+.act{padding:6px 0 !important;font-size:13px !important}
+.tools{gap:4px}
+.icon-btn{width:26px;height:26px;flex-basis:26px;border-radius:6px}
+.icon-btn svg{width:15px;height:15px}
+.badge{top:-2px;right:-3px;min-width:11px;height:11px;font-size:7px}
+.ended-bar button{padding:7px 22px;font-size:13px}
+}
+@media (min-width:900px) and (hover:hover) and (pointer:fine){
+body{gap:10px;padding:12px}
+.topbar,.levels,#board-viewport,.tools,.hint,.ended-bar{max-width:1200px}
+.actionbar{max-width:480px;justify-content:center}
+.tools{gap:14px}
+.icon-btn{width:34px;height:34px;flex-basis:34px}
+.icon-btn svg{width:19px;height:19px}
+}
+</style>
+</head>
+<body data-numstyle="classic" data-skin="classic">
+
+<header class="topbar">
+  <button id="menu-btn" class="menu-btn">☰</button>
+  <div class="stat"><span class="stat-icon">🚩</span><span id="mines">10</span></div>
+  <div class="stat right">
+    <span class="stat-icon">⏱</span><span id="time">0s</span>
+    <button id="pause-btn" class="pause-btn" title="暂停">
+      <svg data-icon-on viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+      <svg data-icon-off viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><polygon points="7,4 20,12 7,20"/></svg>
+    </button>
+  </div>
+  <button id="face" class="face">🙂</button>
+</header>
+
+<nav class="levels">
+  <button class="lv active" data-level="easy">初级</button>
+  <button class="lv" data-level="medium">中级</button>
+  <button class="lv" data-level="hard">高级</button>
+  <button class="lv insane" data-level="insane" style="display:none">地狱</button>
+</nav>
+
+<div id="board-viewport"><div id="board-stage"><div id="board"></div><div id="sel-box"></div></div></div>
+
+<div id="ended-bar" class="ended-bar"><button id="ended-restart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"/><path d="M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>重新开始</button></div>
+
+<div class="actionbar" id="actionbar">
+  <button class="act primary" id="act-reveal">翻开</button>
+  <button class="act" id="act-flag">插旗</button>
+  <button class="act" id="act-question">疑问</button>
+</div>
+
+<div class="tools">
+  <button class="icon-btn" id="tool-global" title="全局视角"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/><line x1="3" y1="9" x2="3" y2="3"/><line x1="3" y1="3" x2="9" y2="3"/><line x1="21" y1="15" x2="21" y2="21"/><line x1="21" y1="21" x2="15" y2="21"/></svg></button>
+  <div class="icon-group">
+    <button class="icon-btn" id="tool-sound" title="音效" data-state="on"><svg data-icon-on viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg><svg data-icon-off viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg></button>
+    <button class="icon-btn" id="tool-music" title="背景音乐" data-state="off"><svg data-icon-on viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><svg data-icon-off viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><line x1="3" y1="3" x2="21" y2="21"/></svg></button>
+  </div>
+  <button class="icon-btn" id="tool-hint" title="提示"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg><span class="badge" id="hint-badge">1</span></button>
+  <button class="icon-btn" id="tool-selbox" title="辅助虚线框" data-state="on"><svg data-icon-on viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="4 3"/></svg><svg data-icon-off viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="4 3" opacity="0.35"/><line x1="4" y1="20" x2="20" y2="4"/></svg></button>
+  <button class="icon-btn" id="tool-mode" title="操作模式" data-state="on"><svg data-icon-on viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="10" y1="18" x2="14" y2="18"/></svg><svg data-icon-off viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="6"/><line x1="12" y1="7" x2="12" y2="12"/></svg></button>
+  <button class="icon-btn" id="tool-settings" title="设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+</div>
+
+<p class="hint" id="hint-text">点格子选中 → 下方按钮操作 · 双指缩放/拖动 · 双击空白切换全局</p>
+
+<canvas id="fw-canvas"></canvas>
+<video id="boom-video" playsinline muted></video>
+<div id="toast" class="toast"></div>
+
+<div class="modal-mask" id="modal-mask"><div class="modal"><h3 id="modal-title">💥 踩到雷了</h3><div class="row"><button class="danger" id="modal-restart">重开</button><button class="safe" id="modal-continue">继续</button></div></div></div>
+
+<div class="modal-mask" id="win-mask"><div class="modal"><h3>🎉 恭喜通关！</h3><p id="win-info">用时 0s</p><p id="win-compare" class="compare"></p><div class="row"><button class="danger" id="win-discard">不保存</button><button class="safe" id="win-save">保存记录</button></div></div></div>
+
+<div class="drawer-mask" id="drawer-mask"><div class="drawer"><div class="drawer-header"><h3>📜 历史记录</h3><button class="drawer-close" id="drawer-close">×</button></div><div class="drawer-body" id="drawer-body"></div><div class="drawer-footer"><button id="drawer-clear">清空全部记录</button></div></div></div>
+
+<div class="modal-mask" id="settings-mask">
+  <div class="settings-panel">
+    <div class="settings-header"><h3>⚙️ 设置</h3><button class="drawer-close" id="settings-close">×</button></div>
+    <div class="settings-body">
+      <div class="category collapsed" id="cat-appearance">
+        <button class="category-header"><span class="cat-title">🎨 外观</span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+        <div class="category-body">
+          <div class="settings-group"><div class="settings-label">棋盘皮肤</div><div class="option-grid" id="skin-options"></div><div class="diy-editor" id="skin-diy"><div class="diy-row"><label>页面背景</label><input type="color" data-key="bg"></div><div class="diy-row"><label>面板背景</label><input type="color" data-key="panel"></div><div class="diy-row"><label>未翻开格子</label><input type="color" data-key="hiddenColor"></div><div class="diy-row"><label>已翻开格子</label><input type="color" data-key="revealed"></div></div></div>
+          <div class="settings-group"><div class="settings-label">数字风格</div><div class="option-grid" id="num-options"></div></div>
+          <div class="settings-group"><div class="settings-label">按钮外观</div><div class="sub-label">大小</div><div class="option-grid" id="btn-size-options"></div><div class="sub-label">颜色</div><div class="option-grid" id="btn-color-options"></div><div class="diy-editor" id="btn-diy"><div class="diy-row"><label>主按钮背景</label><input type="color" data-key="primary"></div><div class="diy-row"><label>次按钮背景</label><input type="color" data-key="secondary"></div><div class="diy-row"><label>文字颜色</label><input type="color" data-key="fg"></div></div><div class="sub-label">字体</div><div class="option-grid" id="btn-font-options"></div></div>
+          <div class="settings-group"><div class="settings-label">表情外观</div><div class="option-grid" id="face-options"></div><div class="diy-editor" id="face-diy"><div class="diy-row"><label>正常</label><input type="text" maxlength="3" data-key="normal"><button class="emoji-btn" data-target="face-diy" data-key="normal">😀</button></div><div class="diy-row"><label>胜利</label><input type="text" maxlength="3" data-key="win"><button class="emoji-btn" data-target="face-diy" data-key="win">😀</button></div><div class="diy-row"><label>失败</label><input type="text" maxlength="3" data-key="lose"><button class="emoji-btn" data-target="face-diy" data-key="lose">😀</button></div></div><div class="diy-editor" id="face-local"><div class="upload-limit">支持 jpg/png，自动压缩为 96×96</div><div class="local-preview"><div class="local-thumb" id="face-thumb-normal">—</div><div class="local-info"><span class="file-name empty" id="face-local-normal-name">正常：未上传</span></div><button data-key="normal" class="face-local-select local-actions-btn">选择</button></div><div class="local-preview"><div class="local-thumb" id="face-thumb-win">—</div><div class="local-info"><span class="file-name empty" id="face-local-win-name">胜利：未上传</span></div><button data-key="win" class="face-local-select local-actions-btn">选择</button></div><div class="local-preview"><div class="local-thumb" id="face-thumb-lose">—</div><div class="local-info"><span class="file-name empty" id="face-local-lose-name">失败：未上传</span></div><button data-key="lose" class="face-local-select local-actions-btn">选择</button></div></div></div>
+          <div class="settings-group"><div class="settings-label">旗子外观</div><div class="option-grid" id="flagface-options"></div><div class="diy-editor" id="flagface-diy"><div class="diy-row"><label>旗子</label><input type="text" maxlength="3" data-key="flag"><button class="emoji-btn" data-target="flagface-diy" data-key="flag">😀</button></div></div></div>
+          <div class="settings-group"><div class="settings-label">疑问外观</div><div class="option-grid" id="questionface-options"></div><div class="diy-editor" id="questionface-diy"><div class="diy-row"><label>疑问</label><input type="text" maxlength="3" data-key="question"><button class="emoji-btn" data-target="questionface-diy" data-key="question">😀</button></div></div></div>
+          <div class="settings-group"><div class="settings-label">雷外观</div><div class="option-grid" id="mineface-options"></div><div class="diy-editor" id="mineface-diy"><div class="diy-row"><label>地雷</label><input type="text" maxlength="3" data-key="mine"><button class="emoji-btn" data-target="mineface-diy" data-key="mine">😀</button></div><div class="diy-row"><label>爆炸</label><input type="text" maxlength="3" data-key="boom"><button class="emoji-btn" data-target="mineface-diy" data-key="boom">😀</button></div></div></div>
+        </div>
+      </div>
+
+      <div class="category collapsed" id="cat-celebrate">
+        <button class="category-header"><span class="cat-title">🎉 庆祝</span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+        <div class="category-body">
+          <div class="settings-group"><div class="settings-label">胜利庆祝动画</div><div class="preview-hint">👆 点击选项可全屏预览 + 试听专属音效</div><div class="option-grid" id="celebrate-options"></div><div class="local-block" id="celebrate-local-block"><div class="upload-limit">支持 jpg/png/gif，最多 5 张，自动压缩</div><div class="local-preview"><div class="local-thumb" id="celebrate-thumb">🎬</div><div class="local-info"><span class="file-name empty" id="celebrate-local-name">未上传</span><span class="file-meta" id="celebrate-local-meta"></span></div></div><div class="local-actions"><button id="celebrate-local-play">▶ 预览</button><button id="celebrate-local-select" class="primary">修改</button><button id="celebrate-local-clear" class="danger">清除</button></div></div></div>
+        </div>
+      </div>
+
+      <div class="category collapsed" id="cat-boom">
+        <button class="category-header"><span class="cat-title">💥 踩雷</span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+        <div class="category-body">
+          <div class="settings-group"><div class="settings-label">踩雷动画（自带声音）</div><div class="preview-hint">👆 点击选项可预览效果 + 试听动画声音</div><div class="option-grid" id="boomanim-options"></div><div class="local-block" id="boomanim-local-block"><div class="upload-limit">支持 mp4/webm，单个 ≤50MB，使用视频原声</div><div class="local-preview"><div class="local-thumb" id="boomanim-thumb">🎬</div><div class="local-info"><span class="file-name empty" id="boomanim-local-name">未上传视频</span><span class="file-meta" id="boomanim-local-meta"></span></div></div><div class="local-actions"><button id="boomanim-local-play">▶ 预览</button><button id="boomanim-local-select" class="primary">修改</button><button id="boomanim-local-clear" class="danger">清除</button></div></div></div>
+        </div>
+      </div>
+
+      <div class="category collapsed" id="cat-audio">
+        <button class="category-header"><span class="cat-title">🔊 音效</span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+        <div class="category-body">
+          <div class="settings-group"><div class="settings-label">翻格音效</div><div class="option-grid" id="reveal-options"></div><div class="local-block" id="reveal-local-block"><div class="upload-limit">支持 mp3/m4a/wav/ogg/aac/flac，单个 ≤30MB</div><div class="local-preview"><div class="local-thumb" id="reveal-thumb">🔊</div><div class="local-info"><span class="file-name empty" id="reveal-local-name">未上传</span></div></div><div class="local-actions"><button id="reveal-local-play">▶ 试听</button><button id="reveal-local-select" class="primary">修改</button><button id="reveal-local-clear" class="danger">清除</button></div></div></div>
+          <div class="settings-group"><div class="settings-label">背景音乐</div><div class="option-grid" id="music-options"></div><div class="local-block" id="music-local-block"><div class="upload-limit">支持 mp3/m4a/wav/ogg/aac/flac，单个 ≤30MB</div><div class="local-preview"><div class="local-thumb" id="music-thumb">🎵</div><div class="local-info"><span class="file-name empty" id="local-music-name">未上传</span></div></div><div class="local-actions"><button id="local-music-play">▶ 试听</button><button id="local-music-select" class="primary">修改</button><button id="local-music-clear" class="danger">清除</button></div><input type="file" id="local-music-input" accept="audio/*" style="display:none"></div></div>
+        </div>
+      </div>
+
+      <div class="category collapsed" id="cat-preset">
+        <button class="category-header"><span class="cat-title">⭐ 我的搭配</span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+        <div class="category-body"><div class="settings-group"><button class="preset-save" id="preset-save">💾 保存当前搭配为预设</button><div id="preset-list"></div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="emoji-picker-mask"><div class="emoji-panel"><div class="emoji-panel-header"><span>选择表情</span><button class="drawer-close" id="emoji-picker-close">×</button></div><div class="emoji-grid" id="emoji-grid"></div></div></div>
+
+<script>
+(function(){
+'use strict';
+var LEVELS={easy:{rows:9,cols:9,mines:10,maxContinues:1,maxHints:1,name:'初级',warnAt:5},medium:{rows:16,cols:16,mines:40,maxContinues:2,maxHints:2,name:'中级',warnAt:8},hard:{rows:16,cols:30,mines:99,maxContinues:3,maxHints:3,name:'高级',warnAt:12},insane:{rows:20,cols:30,mines:145,maxContinues:1,maxHints:1,name:'地狱',warnAt:18}};
+var STORE_KEY='ms_save_',RECORD_KEY='ms_records',LAST_KEY='ms_last_level',MODE_KEY='ms_mode';
+var SETTINGS_KEY='ms_settings_v17',SETTINGS_KEY_OLD='ms_settings_v16',PRESET_KEY='ms_presets';
+var INSANE_KEY='ms_insane_unlocked';
+var $=function(id){return document.getElementById(id)};
+function qsa(sel,root){return Array.prototype.slice.call((root||document).querySelectorAll(sel))}
+function escHtml(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+
+var boardEl=$('board'),stageEl=$('board-stage'),viewportEl=$('board-viewport'),selBox=$('sel-box'),minesEl=$('mines'),timeEl=$('time'),faceEl=$('face'),pauseBtn=$('pause-btn'),toastEl=$('toast'),endedBar=$('ended-bar'),actReveal=$('act-reveal'),actFlag=$('act-flag'),actQuestion=$('act-question'),actionbar=$('actionbar'),modalMask=$('modal-mask'),winMask=$('win-mask'),winInfo=$('win-info'),winCompare=$('win-compare'),soundBtn=$('tool-sound'),hintBtn=$('tool-hint'),hintBadge=$('hint-badge'),modeBtn=$('tool-mode'),musicBtn=$('tool-music'),selBoxBtn=$('tool-selbox'),hintTextEl=$('hint-text'),drawerMask=$('drawer-mask'),drawerBody=$('drawer-body'),settingsMask=$('settings-mask'),fwCanvas=$('fw-canvas'),fwCtx=fwCanvas.getContext('2d'),boomVideo=$('boom-video'),emojiPickerMask=$('emoji-picker-mask'),emojiGrid=$('emoji-grid');
+
+function mkInput(accept,multiple){var inp=document.createElement('input');inp.type='file';inp.accept=accept;inp.multiple=!!multiple;inp.style.display='none';document.body.appendChild(inp);return inp}
+var localMusicInput=$('local-music-input'),revealLocalInput=mkInput('audio/*'),faceLocalInput=mkInput('image/*'),celebrateLocalInput=mkInput('image/*',true),boomanimLocalInput=mkInput('video/*'),faceLocalKey='';
+
+var levelKey='easy',rows=9,cols=9,mineCount=10,grid=[],started=false,over=false,won=false,paused=false,revealedCount=0,flagCount=0,seconds=0,timerId=null,toastTimer=null,selected=null,continuesUsed=0,hintsUsed=0,soundOn=true,hintCell=null,mode='buttons',globalView=true,warned=false,lastBoomCell=null;
+
+function isDesktop(){try{return window.matchMedia('(hover:hover) and (pointer:fine)').matches&&!('ontouchstart' in window)}catch(e){return window.innerWidth>=900}}
+function isTabletLandscape(){return window.innerWidth>=768&&window.innerWidth>window.innerHeight}
+
+/* ========== 音效数据 ========== */
+var REVEALSOUNDS=[{id:'ding',name:'叮',icon:'🔔',params:[{f:1047,d:.06,t:'sine',v:.06},{f:1568,d:.05,t:'sine',v:.03,delay:.01}]},{id:'chirp',name:'啾',icon:'🐦',params:[{f:500,d:.08,t:'triangle',v:.07,sweep:1200}]},{id:'wood',name:'木鱼',icon:'🪵',params:[{f:260,d:.06,t:'triangle',v:.1},{f:520,d:.04,t:'triangle',v:.04,delay:.005}]},{id:'pop',name:'啵',icon:'🫧',params:[{f:800,d:.03,t:'sine',v:.07},{f:1400,d:.02,t:'sine',v:.04,delay:.01}]},{id:'swish',name:'嗖',icon:'💨',params:[{f:1600,d:.06,t:'triangle',v:.05,sweep:600}]},{id:'local',name:'本地',icon:'📁'}];
+
+/* 每个踩雷动画自带适配音效 */
+var BOOMANIMS=[
+  {id:'explode',name:'爆炸',icon:'💥',sound:[
+    {f:150,d:.3,t:'sawtooth',v:.18,sweep:40},
+    {f:80,d:.4,t:'sine',v:.14,delay:.03},
+    {f:320,d:.08,t:'square',v:.08,delay:0}
+  ]},
+  {id:'nuke',name:'核弹',icon:'☢️',sound:[
+    {f:120,d:.6,t:'sawtooth',v:.24,sweep:30},
+    {f:50,d:.9,t:'sine',v:.2,delay:.05},
+    {f:200,d:.3,t:'square',v:.1,delay:.4},
+    {f:900,d:.05,t:'square',v:.12,delay:0}
+  ]},
+  {id:'cartoon',name:'卡通',icon:'🤡',sound:[
+    {f:300,d:.1,t:'triangle',v:.1,sweep:1200},
+    {f:1200,d:.12,t:'square',v:.1,sweep:300,delay:.1},
+    {f:400,d:.2,t:'sine',v:.08,delay:.22},
+    {f:1800,d:.04,t:'square',v:.09,delay:0}
+  ]},
+  {id:'glitch',name:'故障',icon:'📺',sound:[
+    {f:400,d:.04,t:'square',v:.14},
+    {f:200,d:.04,t:'square',v:.14,delay:.05},
+    {f:600,d:.04,t:'square',v:.14,delay:.1},
+    {f:150,d:.2,t:'sawtooth',v:.16,delay:.15},
+    {f:1200,d:.02,t:'square',v:.12,delay:.3},
+    {f:80,d:.3,t:'sawtooth',v:.12,delay:.4}
+  ]},
+  {id:'lava',name:'熔岩',icon:'🌋',sound:[
+    {f:90,d:.7,t:'sawtooth',v:.18,sweep:50},
+    {f:60,d:.8,t:'sine',v:.16,delay:.1},
+    {f:220,d:.2,t:'triangle',v:.08,delay:.3},
+    {f:300,d:.15,t:'sine',v:.06,sweep:80,delay:.5}
+  ]},
+  {id:'flash',name:'白闪',icon:'⚪',sound:[
+    {f:2200,d:.05,t:'square',v:.12},
+    {f:1800,d:.08,t:'sine',v:.1,delay:.03},
+    {f:3200,d:.04,t:'square',v:.08,delay:.08}
+  ]},
+  {id:'portal',name:'黑洞',icon:'🌑',sound:[
+    {f:800,d:.5,t:'sine',v:.16,sweep:60},
+    {f:120,d:.8,t:'sawtooth',v:.14,delay:.1},
+    {f:60,d:.9,t:'sine',v:.12,delay:.2}
+  ]},
+  {id:'lightning',name:'闪电',icon:'⚡',sound:[
+    {f:1800,d:.03,t:'square',v:.2},
+    {f:600,d:.04,t:'sawtooth',v:.18,delay:.04},
+    {f:2400,d:.03,t:'square',v:.16,delay:.08},
+    {f:300,d:.15,t:'sawtooth',v:.12,sweep:80,delay:.12}
+  ]},
+  {id:'shatter',name:'碎裂',icon:'💎',sound:[
+    {f:3200,d:.03,t:'square',v:.16},
+    {f:2400,d:.04,t:'square',v:.14,delay:.02},
+    {f:1800,d:.05,t:'triangle',v:.12,delay:.05},
+    {f:900,d:.1,t:'sine',v:.1,delay:.1},
+    {f:400,d:.2,t:'triangle',v:.08,delay:.16}
+  ]},
+  {id:'acid',name:'酸液',icon:'🧪',sound:[
+    {f:180,d:.5,t:'sine',v:.16,sweep:300},
+    {f:350,d:.1,t:'triangle',v:.1,delay:.1},
+    {f:200,d:.6,t:'sawtooth',v:.12,delay:.2},
+    {f:500,d:.08,t:'square',v:.07,sweep:100,delay:.6}
+  ]},
+  {id:'local',name:'本地视频',icon:'🎬'}
+];
+
+/* ========== 默认设置 ========== */
+var settings={skin:'classic',skinDiy:{bg:'#141a24',panel:'#1e2633',hiddenColor:'#46587a',revealed:'#cfd9e8'},numStyle:'classic',btnSize:'medium',btnColor:'blue',btnFont:'default',btnDiy:{primary:'#2f6fed',secondary:'#1e2633',fg:'#ffffff'},faceAppearance:'classic',faceDiy:{normal:'🙂',win:'😎',lose:'😵'},faceLocal:{normal:'',win:'',lose:''},revealSound:'ding',boomAnim:'explode',flagFace:'classic',flagFaceDiy:{flag:'🚩'},questionFace:'classic',questionFaceDiy:{question:'❓'},mineFace:'classic',mineFaceDiy:{mine:'💣',boom:'💥'},celebrate:'confetti',showSelBox:true,music:'off',lastMusic:'light'};
+
+/* ========== 预设数据 ========== */
+var SKINS=[{id:'classic',name:'经典白',vars:{bg:'#f4f6f9',panel:'#ffffff',hidden:'linear-gradient(160deg,#d6dbe3,#c1c8d3)',revealed:'#ffffff',text:'#1a2433',textMuted:'#4a5568',textDim:'#8a94a4',iconColor:'#2d3748',iconShadow:'none',faceBg:'rgba(0,0,0,.06)',border:'rgba(0,0,0,.08)',hover:'rgba(0,0,0,.05)',link:'#1565c0',glassBg:'rgba(255,255,255,.82)',cellText:'#1a2433',cellRevealedText:'#1a2433',selBox:'#f59e0b',selOutline:'#f59e0b',topbarShadow:'0 2px 10px rgba(0,0,0,.08)',diyBg:'rgba(0,0,0,.05)',inputBg:'#fff',optPreviewBg:'#e2e6ec'}},{id:'dark',name:'暗夜',vars:{bg:'#07090d',panel:'#131a24',hidden:'linear-gradient(160deg,#2d3a4f,#1f2938)',revealed:'#3a4a60',text:'#e8eef7',textMuted:'#9fb0c7',textDim:'#6f8099',iconColor:'#ffffff',iconShadow:'drop-shadow(0 1px 2px rgba(0,0,0,.55))',faceBg:'rgba(255,255,255,.08)',border:'rgba(255,255,255,.08)',hover:'rgba(255,255,255,.06)',link:'#7fd1ff',glassBg:'rgba(15,22,32,.78)',cellText:'#dfe8f5',cellRevealedText:'#e8eef7',selBox:'#ffd166',selOutline:'#ffd166',topbarShadow:'0 4px 16px rgba(0,0,0,.5)',diyBg:'rgba(0,0,0,.3)',inputBg:'rgba(0,0,0,.3)',optPreviewBg:'#2d3a4f'}},{id:'wood',name:'木质',vars:{bg:'#f0e2cf',panel:'#e0c9a6',hidden:'linear-gradient(160deg,#b58a55,#8b6432)',revealed:'#f6ead4',text:'#3b2414',textMuted:'#6b4b2c',textDim:'#9a7a57',iconColor:'#3b2414',iconShadow:'none',faceBg:'rgba(59,36,20,.1)',border:'rgba(59,36,20,.15)',hover:'rgba(59,36,20,.08)',link:'#8b5a2b',glassBg:'rgba(240,226,207,.88)',cellText:'#fff8ec',cellRevealedText:'#3b2414',selBox:'#d97706',selOutline:'#d97706',topbarShadow:'0 2px 10px rgba(59,36,20,.15)',diyBg:'rgba(59,36,20,.06)',inputBg:'#fff',optPreviewBg:'#e0c9a6'}},{id:'forest',name:'森林',vars:{bg:'#0d1a12',panel:'#16291c',hidden:'linear-gradient(160deg,#3d6b4f,#2a4a36)',revealed:'#c8e6d0',text:'#e8f5ec',textMuted:'#8fc9a3',textDim:'#5e8e72',iconColor:'#e8f5ec',iconShadow:'drop-shadow(0 1px 2px rgba(0,0,0,.55))',faceBg:'rgba(255,255,255,.1)',border:'rgba(255,255,255,.1)',hover:'rgba(255,255,255,.07)',link:'#7fd1a8',glassBg:'rgba(16,32,22,.78)',cellText:'#e8f5ec',cellRevealedText:'#1a3d28',selBox:'#fbbf24',selOutline:'#fbbf24',topbarShadow:'0 4px 16px rgba(0,0,0,.5)',diyBg:'rgba(0,0,0,.3)',inputBg:'rgba(0,0,0,.3)',optPreviewBg:'#2a4a36'}},{id:'sakura',name:'樱粉',vars:{bg:'#fdf2f8',panel:'#ffffff',hidden:'linear-gradient(160deg,#f5c6dd,#e7a3c7)',revealed:'#fff5fa',text:'#4a1d36',textMuted:'#8c5375',textDim:'#b98ba5',iconColor:'#6b2a4a',iconShadow:'none',faceBg:'rgba(74,29,54,.08)',border:'rgba(74,29,54,.1)',hover:'rgba(74,29,54,.05)',link:'#c2185b',glassBg:'rgba(253,242,248,.85)',cellText:'#6b2a4a',cellRevealedText:'#4a1d36',selBox:'#ec4899',selOutline:'#ec4899',topbarShadow:'0 2px 10px rgba(74,29,54,.1)',diyBg:'rgba(74,29,54,.05)',inputBg:'#fff',optPreviewBg:'#f5c6dd'}}];
+var NUMSTYLES=[{id:'classic',name:'经典'},{id:'rounded',name:'圆润'},{id:'neon',name:'霓虹'},{id:'outline',name:'描边'},{id:'pixel',name:'像素'}];
+var BTNSIZES=[{id:'small',name:'小',paddingY:8,fontSize:13},{id:'medium',name:'中',paddingY:12,fontSize:15},{id:'large',name:'大',paddingY:16,fontSize:18},{id:'xlarge',name:'超大',paddingY:22,fontSize:22}];
+var BTNCOLORS=[{id:'blue',name:'经典',primary:'#2f6fed',fg:'#fff',secondary:'#e8eef7',secondaryFg:'#1565c0'},{id:'green',name:'清新',primary:'#10b981',fg:'#fff',secondary:'#e0f5e8',secondaryFg:'#047857'},{id:'orange',name:'暖橙',primary:'#f59e0b',fg:'#fff',secondary:'#fef3c7',secondaryFg:'#b45309'},{id:'purple',name:'优雅',primary:'#8b5cf6',fg:'#fff',secondary:'#ede9fe',secondaryFg:'#6d28d9'},{id:'dark',name:'暗夜',primary:'#334155',fg:'#e8eef7',secondary:'#1a2230',secondaryFg:'#9fb0c7'}];
+var BTNFONTS=[{id:'default',name:'默认',family:'inherit',weight:700},{id:'bold',name:'粗黑',family:'inherit',weight:900},{id:'mono',name:'等宽',family:'ui-monospace, Menlo, monospace',weight:700},{id:'serif',name:'衬线',family:'Georgia, "Songti SC", serif',weight:700},{id:'thin',name:'细体',family:'inherit',weight:400}];
+var FACES=[{id:'classic',name:'经典',normal:'🙂',win:'😎',lose:'😵'},{id:'happy',name:'开心',normal:'😄',win:'🤩',lose:'😭'},{id:'animal',name:'动物',normal:'🐱',win:'😻',lose:'😿'},{id:'robot',name:'像素',normal:'🤖',win:'😈',lose:'💀'},{id:'simple',name:'简笔',normal:'😐',win:'😏',lose:'😵‍💫'}];
+var FLAGFACES=[{id:'classic',name:'经典',flag:'🚩'},{id:'dark',name:'黑旗',flag:'🏴'},{id:'red',name:'红点',flag:'🔴'},{id:'sym',name:'符号',flag:'⚑'},{id:'cute',name:'气球',flag:'🎈'}];
+var QUESTIONFACES=[{id:'classic',name:'经典',question:'❓'},{id:'minimal',name:'极简',question:'?'},{id:'thought',name:'思绪',question:'💭'},{id:'blue',name:'蓝点',question:'🔹'},{id:'orange',name:'橙点',question:'🔸'}];
+var MINEFACES=[{id:'classic',name:'经典',mine:'💣',boom:'💥'},{id:'warn',name:'警示',mine:'☢️',boom:'⚡'},{id:'circle',name:'圆形',mine:'🔴',boom:'🟠'},{id:'nature',name:'自然',mine:'💀',boom:'🔥'},{id:'simple',name:'简约',mine:'●',boom:'✸'}];
+var CELEBRATES=[{id:'off',name:'关闭',icon:'🔕'},{id:'cascade',name:'彩虹瀑布',icon:'🌈'},{id:'balloons',name:'气球升空',icon:'🎈'},{id:'confetti',name:'彩带',icon:'🎊'},{id:'ripple',name:'波纹',icon:'💧'},{id:'coins',name:'金币雨',icon:'🪙'},{id:'emojirain',name:'表情雨',icon:'🌸'},{id:'kaleido',name:'万花筒',icon:'💫'},{id:'local',name:'本地图片',icon:'📁'}];
+var MUSICS=[{id:'off',name:'关闭',icon:'🔕'},{id:'light',name:'轻快',icon:'🎵',tempo:280,dur:.18,wave:'sine',notes:[262,330,392,330,294,349,440,349]},{id:'calm',name:'舒缓',icon:'🌙',tempo:500,dur:.4,wave:'sine',notes:[262,0,330,0,392,0,330,0]},{id:'chip',name:'8-bit',icon:'🎮',tempo:180,dur:.12,wave:'square',notes:[523,659,784,659,523,659,784,988]},{id:'zen',name:'禅意',icon:'🧘',tempo:600,dur:.5,wave:'triangle',notes:[220,330,440,330,262,392,523,392]},{id:'epic',name:'史诗',icon:'⚔️',tempo:220,dur:.15,wave:'sawtooth',notes:[131,196,262,196,147,220,294,220]},{id:'local',name:'本地',icon:'📁'}];
+var EMOJI_LIST=['🙂','😀','😃','😄','😁','😆','😅','🤣','😂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😗','😚','😙','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤫','🤔','🤐','🤨','😐','😑','😶','😏','😒','🙄','😬','🤥','😌','😔','😪','🤤','😴','😷','🤒','🤕','🤢','🤮','🤧','🥵','🥶','🥴','😵','🤯','🤠','🥳','😎','🤓','🧐','😕','😟','🙁','☹️','😮','😯','😲','😳','🥺','😦','😧','😨','😰','😥','😢','😭','😱','😖','😣','😞','😓','😩','😫','🥱','😤','😡','😠','🤬','😈','👿','💀','☠️','💩','🤡','👹','👺','👻','👽','👾','🤖','😺','😸','😹','😻','😼','😽','🙀','😿','😾','❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','⭐','🌟','✨','⚡','🔥','💥','💫','🌈','☀️','☁️','❄️','☃️','🌊','🍎','🍊','🍋','🍌','🍉','🍇','🍓','🚩','🏴','🏳️','🏁','🎈','🎉','🎊','🎁','🎀','🎆'];
+var EMOJI_CELEBRATE=['😀','🎉','✨','🎈','🎊','💖','🌈','⭐','🍀','🎁','💫','🌟','🥳','🎆','🎇','❤️','💝','🌸','🦋','🎵','🍭','🍰','🎂','💐'];
+
+/* ========== 设置读写 ========== */
+function loadSettings(){
+  try{
+    var raw=localStorage.getItem(SETTINGS_KEY);
+    var s=raw?JSON.parse(raw):(function(){try{var old=localStorage.getItem(SETTINGS_KEY_OLD);return old?JSON.parse(old):null}catch(e){return null}})();
+    if(s){
+      ['skin','numStyle','btnSize','btnColor','btnFont','faceAppearance','revealSound','boomAnim','flagFace','questionFace','mineFace','music','lastMusic','celebrate'].forEach(function(k){if(typeof s[k]==='string')settings[k]=s[k]});
+      ['skinDiy','btnDiy','faceDiy','faceLocal','flagFaceDiy','questionFaceDiy','mineFaceDiy'].forEach(function(k){if(s[k])Object.assign(settings[k],s[k])});
+      if(typeof s.showSelBox==='boolean')settings.showSelBox=s.showSelBox;
+    }
+  }catch(e){}
+  if(!REVEALSOUNDS.some(function(x){return x.id===settings.revealSound}))settings.revealSound='ding';
+  if(!BOOMANIMS.some(function(x){return x.id===settings.boomAnim}))settings.boomAnim='explode';
+  if(!CELEBRATES.some(function(x){return x.id===settings.celebrate}))settings.celebrate='confetti';
+  if(!MUSICS.some(function(x){return x.id===settings.music}))settings.music='off';
+  if(!BTNSIZES.some(function(x){return x.id===settings.btnSize}))settings.btnSize='medium';
+  if(!BTNCOLORS.some(function(x){return x.id===settings.btnColor})&&settings.btnColor!=='diy')settings.btnColor='blue';
+  if(!BTNFONTS.some(function(x){return x.id===settings.btnFont}))settings.btnFont='default';
+}
+function saveSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings))}catch(e){}}
+function getFlagChar(){if(settings.flagFace==='diy')return settings.flagFaceDiy.flag||'🚩';var f=FLAGFACES.filter(function(x){return x.id===settings.flagFace})[0];return f?f.flag:'🚩'}
+function getQuestionChar(){if(settings.questionFace==='diy')return settings.questionFaceDiy.question||'❓';var f=QUESTIONFACES.filter(function(x){return x.id===settings.questionFace})[0];return f?f.question:'❓'}
+function getMineChars(){if(settings.mineFace==='diy')return settings.mineFaceDiy;var f=MINEFACES.filter(function(x){return x.id===settings.mineFace})[0];return f||MINEFACES[0]}
+
+/* ========== 应用皮肤/按钮/表情 ========== */
+function applySkin(){
+  var s=settings.skin==='diy'
+    ?{bg:settings.skinDiy.bg,panel:settings.skinDiy.panel,hidden:'linear-gradient(160deg,'+settings.skinDiy.hiddenColor+',#000)',revealed:settings.skinDiy.revealed,text:'#1a2433',textMuted:'#4a5568',textDim:'#8a94a4',iconColor:'#2d3748',iconShadow:'none',faceBg:'rgba(0,0,0,.06)',border:'rgba(0,0,0,.08)',hover:'rgba(0,0,0,.05)',link:'#1565c0',glassBg:'rgba(255,255,255,.82)',cellText:'#1a2433',cellRevealedText:'#1a2433',selBox:'#f59e0b',selOutline:'#f59e0b',topbarShadow:'0 2px 10px rgba(0,0,0,.08)',diyBg:'rgba(0,0,0,.05)',inputBg:'#fff',optPreviewBg:'#e2e6ec'}
+    :(SKINS.filter(function(x){return x.id===settings.skin})[0]||SKINS[0]).vars;
+  var r=document.body.style;
+  [['--bg','bg'],['--panel','panel'],['--cell-hidden','hidden'],['--cell-revealed','revealed'],['--text','text'],['--text-muted','textMuted'],['--text-dim','textDim'],['--icon-color','iconColor'],['--icon-shadow','iconShadow'],['--face-bg','faceBg'],['--border','border'],['--hover','hover'],['--link','link'],['--glass-bg','glassBg'],['--cell-text','cellText'],['--cell-revealed-text','cellRevealedText'],['--sel-box-color','selBox'],['--sel-outline','selOutline'],['--topbar-shadow','topbarShadow'],['--diy-bg','diyBg'],['--input-bg','inputBg'],['--opt-preview-bg','optPreviewBg']].forEach(function(p){r.setProperty(p[0],s[p[1]])});
+  document.body.setAttribute('data-skin',settings.skin);
+  document.body.setAttribute('data-numstyle',settings.numStyle);
+  var tm=document.querySelector('meta[name="theme-color"]');if(tm)tm.setAttribute('content',s.bg);
+  updateSelBox();
+  ensureSettingsCollapse();
+  try{updateFaceLocalUI()}catch(e){}
+}
+function applyButtonStyle(){
+  var c=settings.btnColor==='diy'?settings.btnDiy:(BTNCOLORS.filter(function(x){return x.id===settings.btnColor})[0]||BTNCOLORS[0]);
+  var sz=BTNSIZES.filter(function(x){return x.id===settings.btnSize})[0]||BTNSIZES[1];
+  var f=BTNFONTS.filter(function(x){return x.id===settings.btnFont})[0]||BTNFONTS[0];
+  var r=document.documentElement.style;
+  r.setProperty('--btn-primary-bg',c.primary||'#2f6fed');
+  r.setProperty('--btn-primary-fg',c.fg||'#fff');
+  r.setProperty('--btn-secondary-bg',c.secondary||'var(--panel)');
+  r.setProperty('--btn-secondary-fg',c.secondaryFg||'var(--text-muted)');
+  r.setProperty('--btn-padding-y',sz.paddingY+'px');
+  r.setProperty('--btn-font-size',sz.fontSize+'px');
+  r.setProperty('--btn-font-family',f.family||'inherit');
+  r.setProperty('--btn-font-weight',f.weight||700);
+}
+function applyFace(){
+  if(!faceEl)return;
+  var state=over?(won?'win':'lose'):'normal',text='',src='',s=settings.faceAppearance;
+  if(s==='diy')text=settings.faceDiy[state]||'🙂';
+  else if(s==='local'){src=settings.faceLocal[state]||'';if(!src)text='🙂'}
+  else{var p=FACES.filter(function(x){return x.id===s})[0]||FACES[0];text=p[state]||'🙂'}
+  if(src){
+    if(faceEl.dataset.src!==src){faceEl.dataset.src=src;faceEl.innerHTML='';var img=document.createElement('img');img.src=src;faceEl.appendChild(img)}
+  }else{
+    if(faceEl.dataset.src){faceEl.dataset.src='';faceEl.innerHTML=''}
+    if(faceEl.textContent!==text)faceEl.textContent=text;
+  }
+}
+
+/* ========== 预设 ========== */
+function loadPresets(){try{var r=localStorage.getItem(PRESET_KEY);return r?JSON.parse(r)||[]:[]}catch(e){return[]}}
+function savePresets(list){try{localStorage.setItem(PRESET_KEY,JSON.stringify(list))}catch(e){}}
+function currentSnapshot(name){return{name:name,skin:settings.skin,skinDiy:JSON.parse(JSON.stringify(settings.skinDiy)),numStyle:settings.numStyle,btnSize:settings.btnSize,btnColor:settings.btnColor,btnFont:settings.btnFont,btnDiy:JSON.parse(JSON.stringify(settings.btnDiy)),faceAppearance:settings.faceAppearance,faceDiy:JSON.parse(JSON.stringify(settings.faceDiy)),revealSound:settings.revealSound,boomAnim:settings.boomAnim,flagFace:settings.flagFace,flagFaceDiy:JSON.parse(JSON.stringify(settings.flagFaceDiy)),questionFace:settings.questionFace,questionFaceDiy:JSON.parse(JSON.stringify(settings.questionFaceDiy)),mineFace:settings.mineFace,mineFaceDiy:JSON.parse(JSON.stringify(settings.mineFaceDiy)),celebrate:settings.celebrate,music:settings.music}}
+function applySnapshot(p){
+  if(!p)return;
+  ['skin','numStyle','btnSize','btnColor','btnFont','faceAppearance','revealSound','boomAnim','flagFace','questionFace','mineFace','celebrate','music'].forEach(function(k){if(typeof p[k]==='string')settings[k]=p[k]});
+  ['skinDiy','btnDiy','faceDiy','flagFaceDiy','questionFaceDiy','mineFaceDiy'].forEach(function(k){if(p[k])Object.assign(settings[k],JSON.parse(JSON.stringify(p[k])))});
+  if(!BOOMANIMS.some(function(x){return x.id===settings.boomAnim}))settings.boomAnim='explode';
+  if(!CELEBRATES.some(function(x){return x.id===settings.celebrate}))settings.celebrate='confetti';
+  saveSettings();applySkin();applyButtonStyle();renderBoard();updateStatus();
+  startMusic(settings.music);renderSettings();
+  setTimeout(scheduleFit,50);
+}
+
+/* ========== 音频：同步解锁 + 每次确保 running ========== */
+var audioCtx=null,audioUnlocked=false,pendingMusicId=null,musicScheduler=null;
+var localEffectPool=[],localEffectPoolIdx=0;
+function ensureAudio(){
+  if(!audioCtx){try{var AC=window.AudioContext||window.webkitAudioContext;if(AC)audioCtx=new AC()}catch(e){audioCtx=null}}
+  if(audioCtx&&audioCtx.state==='suspended'){try{audioCtx.resume()}catch(e){}}
+  return audioCtx;
+}
+function unlockAudioOnce(){
+  if(audioUnlocked)return;
+  audioUnlocked=true;
+  var ctx=ensureAudio();
+  if(!ctx)return;
+  try{ctx.resume()}catch(e){}
+  try{var b=ctx.createBuffer(1,1,22050);var src=ctx.createBufferSource();src.buffer=b;src.connect(ctx.destination);src.start(0)}catch(e){}
+  if(pendingMusicId){
+    var id=pendingMusicId;pendingMusicId=null;
+    setTimeout(function(){if(id)startMusic(id)},120);
+  }
+}
+document.addEventListener('pointerdown',unlockAudioOnce,{once:true});
+document.addEventListener('touchstart',unlockAudioOnce,{once:true});
+document.addEventListener('click',unlockAudioOnce,{once:true});
+
+function runAudio(fn){
+  var ctx=ensureAudio();
+  if(!ctx)return;
+  if(ctx.state==='running'){try{fn(ctx)}catch(e){}return}
+  var fired=false;
+  function fire(){
+    if(fired)return;
+    fired=true;
+    if(ctx.state==='running'){try{fn(ctx)}catch(e){}}
+  }
+  try{ctx.resume().then(fire)}catch(e){}
+  setTimeout(fire,200);
+}
+function toneRaw(freq,dur,type,vol,delay){
+  runAudio(function(ctx){
+    var t0=ctx.currentTime+(delay||0);
+    var osc=ctx.createOscillator(),gain=ctx.createGain();
+    osc.type=type||'sine';
+    osc.frequency.setValueAtTime(freq,t0);
+    gain.gain.setValueAtTime(.0001,t0);
+    gain.gain.exponentialRampToValueAtTime(vol||.08,t0+.008);
+    gain.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+    osc.connect(gain);gain.connect(ctx.destination);
+    osc.start(t0);osc.stop(t0+dur+.02);
+  });
+}
+function playParams(params){
+  if(!soundOn)return;
+  runAudio(function(ctx){
+    params.forEach(function(p){
+      var t0=ctx.currentTime+(p.delay||0);
+      var osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.type=p.t||'sine';
+      osc.frequency.setValueAtTime(p.f,t0);
+      if(p.sweep){try{osc.frequency.exponentialRampToValueAtTime(p.sweep,t0+p.d)}catch(e){}}
+      gain.gain.setValueAtTime(.0001,t0);
+      gain.gain.exponentialRampToValueAtTime(p.v||.08,t0+.008);
+      gain.gain.exponentialRampToValueAtTime(.0001,t0+p.d);
+      osc.connect(gain);gain.connect(ctx.destination);
+      osc.start(t0);osc.stop(t0+p.d+.02);
+    });
+  });
+}
+function playLocalEffect(blob,vol){
+  if(!blob||!soundOn)return;
+  try{
+    var a=localEffectPool[localEffectPoolIdx];
+    if(!a){a=new Audio();localEffectPool[localEffectPoolIdx]=a}
+    localEffectPoolIdx=(localEffectPoolIdx+1)%4;
+    if(a.src)try{URL.revokeObjectURL(a.src)}catch(e){}
+    a.src=URL.createObjectURL(blob);
+    a.volume=vol||.6;
+    a.onended=a.onerror=function(){try{URL.revokeObjectURL(a.src)}catch(e){}};
+    try{a.currentTime=0}catch(e){}
+    var p=a.play();if(p&&p.catch)p.catch(function(){});
+  }catch(e){}
+}
+function tone(freq,dur,type,vol,delay){if(!soundOn)return;toneRaw(freq,dur,type,vol,delay)}
+function sfxSelect(){tone(880,.04,'triangle',.04)}
+function sfxReveal(){
+  if(!soundOn)return;
+  if(settings.revealSound==='local'){playLocalEffect(revealLocalFile?revealLocalFile.blob:null,.6);return}
+  var s=REVEALSOUNDS.filter(function(x){return x.id===settings.revealSound})[0];
+  playParams((s&&s.params)||REVEALSOUNDS[0].params);
+}
+/* 踩雷音效与动画绑定：每个动画自带 sound */
+function sfxBoom(kind){
+  if(!soundOn)return;
+  if(!kind)kind=settings.boomAnim;
+  if(kind==='local')return;
+  var anim=BOOMANIMS.filter(function(x){return x.id===kind})[0];
+  if(anim&&anim.sound)playParams(anim.sound);
+}
+function sfxFlag(){tone(1047,.04,'triangle',.04)}
+function sfxUnflag(){tone(523,.05,'triangle',.04)}
+function sfxQuestion(){tone(784,.05,'sine',.04)}
+function sfxHint(){tone(1047,.06,'sine',.05);tone(1568,.08,'sine',.04,.06)}
+function sfxWin(){tone(523,.1,'sine',.08,0);tone(659,.1,'sine',.08,.1);tone(784,.15,'sine',.09,.2)}
+function sfxFirework(){
+  if(!soundOn)return;
+  runAudio(function(ctx){
+    var t0=ctx.currentTime,osc=ctx.createOscillator(),g=ctx.createGain();
+    osc.type='sawtooth';osc.frequency.setValueAtTime(180,t0);osc.frequency.exponentialRampToValueAtTime(40,t0+.3);
+    g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.15,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+.35);
+    osc.connect(g);g.connect(ctx.destination);osc.start(t0);osc.stop(t0+.4);
+    for(var i=0;i<6;i++)toneRaw(800+Math.random()*1200,.03,'square',.025,.1+i*.06);
+  });
+}
+function sfxCelebration(style){
+  if(!soundOn)return;
+  var maps={
+    cascade:[[2400,.15,'sine',.05,0],[1800,.15,'sine',.05,.1],[1400,.15,'sine',.05,.2],[1100,.2,'sine',.05,.3],[800,.3,'sine',.05,.45],[500,.35,'sine',.04,.65]],
+    balloons:[[300,.05,'triangle',.06,0],[400,.05,'triangle',.06,.08],[500,.06,'triangle',.06,.16],[600,.06,'triangle',.06,.24],[800,.07,'triangle',.07,.32],[1000,.08,'triangle',.07,.42],[2200,.02,'square',.1,.7],[1600,.04,'sine',.08,.72]],
+    confetti:[[400,.06,'triangle',.05,0],[600,.06,'triangle',.05,.06],[800,.08,'triangle',.05,.12],[1000,.1,'triangle',.05,.2],[1200,.12,'triangle',.05,.3]],
+    ripple:[[1200,.1,'sine',.06,0],[900,.1,'sine',.05,.08],[700,.15,'sine',.04,.18],[500,.2,'sine',.04,.3]],
+    coins:[[1568,.1,'triangle',.06,0],[2093,.15,'triangle',.06,.1],[2637,.1,'triangle',.05,.25],[3136,.15,'triangle',.05,.4],[2093,.1,'triangle',.04,.6]],
+    emojirain:[[523,.1,'triangle',.07,0],[659,.1,'triangle',.07,.1],[784,.1,'triangle',.07,.2],[1047,.15,'triangle',.08,.3],[784,.08,'triangle',.06,.5],[1047,.12,'triangle',.07,.58],[1319,.15,'triangle',.07,.7],[1568,.2,'triangle',.06,.85]],
+    kaleido:[[440,.05,'square',.04,0],[550,.05,'square',.04,.04],[660,.05,'square',.04,.08],[770,.05,'square',.04,.12],[880,.05,'square',.04,.16],[990,.05,'square',.04,.2],[1100,.05,'square',.04,.24],[1210,.05,'square',.04,.28],[1320,.05,'square',.04,.32],[1430,.05,'square',.04,.36],[1760,.35,'sine',.05,.4],[880,.4,'sine',.04,.45],[2637,.3,'sine',.04,.5]]
+  };
+  var arr=maps[style];
+  if(arr)arr.forEach(function(p){toneRaw(p[0],p[1],p[2],p[3],p[4])});
+  else sfxFirework();
+}
+
+/* ========== IndexedDB 本地文件 ========== */
+var db=null;
+function openDB(){return new Promise(function(res,rej){if(db)return res(db);if(!window.indexedDB)return rej('no-idb');try{var req=indexedDB.open('ms_music_db',1);req.onupgradeneeded=function(e){var d=e.target.result;if(!d.objectStoreNames.contains('files'))d.createObjectStore('files')};req.onsuccess=function(e){db=e.target.result;res(db)};req.onerror=function(e){rej(e.target.error||'idb')}}catch(e){rej(e)}})}
+function dbGet(key){return openDB().then(function(d){return new Promise(function(res,rej){var tx=d.transaction('files','readonly'),r=tx.objectStore('files').get(key);r.onsuccess=function(){res(r.result||null)};r.onerror=function(){rej(r.error)}})}).catch(function(){return null})}
+function dbPut(key,file){return openDB().then(function(d){var tx=d.transaction('files','readwrite');tx.objectStore('files').put({blob:file,name:file.name||key},key);return new Promise(function(res,rej){tx.oncomplete=res;tx.onerror=rej})})}
+function dbDel(key){return openDB().then(function(d){var tx=d.transaction('files','readwrite');tx.objectStore('files').delete(key);return new Promise(function(res,rej){tx.oncomplete=res;tx.onerror=rej})})}
+var localMusicFile=null,revealLocalFile=null,boomVideoFile=null,celebrateLocalFile=null,localAudioEl=null,localMusicUrl=null;
+function loadAllLocalFiles(){
+  dbGet('music').then(function(f){localMusicFile=f;updateLocalMusicUI()});
+  dbGet('reveal_audio').then(function(f){revealLocalFile=f;updateRevealLocalUI()});
+  dbGet('boom_video').then(function(f){boomVideoFile=f;updateBoomanimLocalUI()});
+  try{
+    var cl=localStorage.getItem('ms_celebrate_local');
+    if(cl){
+      var p=JSON.parse(cl);
+      celebrateLocalFile={images:Array.isArray(p)?p:[]};
+      updateCelebrateLocalUI();
+    }
+  }catch(e){}
+}
+function setLabel(elId,txt,empty){var el=$(elId);if(!el)return;el.textContent=txt;el.classList.toggle('empty',!!empty)}
+function updateLocalMusicUI(){setLabel('local-music-name',localMusicFile?(localMusicFile.name||'已上传'):'未上传',!localMusicFile)}
+function updateRevealLocalUI(){setLabel('reveal-local-name',revealLocalFile?(revealLocalFile.name||'已上传'):'未上传',!revealLocalFile)}
+function updateBoomanimLocalUI(){setLabel('boomanim-local-name',boomVideoFile?(boomVideoFile.name||'已上传'):'未上传视频',!boomVideoFile);var meta=$('boomanim-local-meta');if(meta)meta.textContent=boomVideoFile?((boomVideoFile.blob.size||0)/1024/1024).toFixed(2)+' MB':''}
+function updateFaceLocalUI(){['normal','win','lose'].forEach(function(k){var th=$('face-thumb-'+k);if(settings.faceLocal[k]){setLabel('face-local-'+k+'-name',({normal:'正常',win:'胜利',lose:'失败'})[k]+'：已上传',false);if(th)th.innerHTML='<img src="'+settings.faceLocal[k]+'" alt="">'}else{setLabel('face-local-'+k+'-name',({normal:'正常',win:'胜利',lose:'失败'})[k]+'：未上传',true);if(th)th.textContent='—'}})}
+function updateCelebrateLocalUI(){if(celebrateLocalFile&&celebrateLocalFile.images&&celebrateLocalFile.images.length>0){setLabel('celebrate-local-name','已上传 '+celebrateLocalFile.images.length+' 张',false);var meta=$('celebrate-local-meta');if(meta)meta.textContent='点击预览查看效果';var th=$('celebrate-thumb');if(th)th.innerHTML='<img src="'+celebrateLocalFile.images[0]+'" alt="">'}else{setLabel('celebrate-local-name','未上传',true);var meta2=$('celebrate-local-meta');if(meta2)meta2.textContent='';var th2=$('celebrate-thumb');if(th2)th2.textContent='🎬'}}
+function ensureLocalAudio(){if(!localAudioEl){localAudioEl=new Audio();localAudioEl.loop=true;localAudioEl.volume=.5}return localAudioEl}
+function playLocalMusic(){
+  if(!localMusicFile)return;
+  var el=ensureLocalAudio();
+  if(localMusicUrl){URL.revokeObjectURL(localMusicUrl);localMusicUrl=null}
+  localMusicUrl=URL.createObjectURL(localMusicFile.blob);
+  el.src=localMusicUrl;
+  var p=el.play();if(p&&p.catch)p.catch(function(){});
+}
+function stopLocalMusic(){if(localAudioEl){try{localAudioEl.pause()}catch(e){}}}
+
+/* ========== 背景音乐 ========== */
+var musicTimer=null,musicIdx=0;
+function startMusic(id){
+  stopMusic();stopLocalMusic();
+  settings.music=id;saveSettings();updateMusicIcon();
+  if(id==='off')return;
+  if(id==='local'){
+    if(!localMusicFile){showToast('请先在设置中上传本地音乐');settings.music='off';saveSettings();updateMusicIcon();return}
+    playLocalMusic();return;
+  }
+  var m=MUSICS.filter(function(x){return x.id===id})[0];
+  if(!m||!m.notes)return;
+  var ctx=ensureAudio();
+  if(!ctx)return;
+  if(ctx.state!=='running'){pendingMusicId=id;return}
+  musicIdx=0;
+  scheduleMusic(m);
+}
+function scheduleMusic(m){
+  stopMusic();
+  var ctx=audioCtx;
+  if(!ctx)return;
+  var nextTime=ctx.currentTime+.05;
+  var interval=m.tempo/1000;
+  function tick(){
+    if(!audioCtx||settings.music==='off')return;
+    try{
+      while(nextTime<audioCtx.currentTime+1.5){
+        var n=m.notes[musicIdx%m.notes.length];
+        if(n>0)scheduleNoteAt(audioCtx,n,nextTime,m.dur,m.wave,.025);
+        nextTime+=interval;
+        musicIdx++;
+      }
+    }catch(e){}
+    musicScheduler=setTimeout(tick,200);
+  }
+  tick();
+}
+function scheduleNoteAt(ctx,freq,t0,dur,type,vol){
+  try{
+    var osc=ctx.createOscillator(),gain=ctx.createGain();
+    osc.type=type||'sine';
+    osc.frequency.setValueAtTime(freq,t0);
+    gain.gain.setValueAtTime(.0001,t0);
+    gain.gain.exponentialRampToValueAtTime(vol||.025,t0+.008);
+    gain.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+    osc.connect(gain);gain.connect(ctx.destination);
+    osc.start(t0);osc.stop(t0+dur+.02);
+  }catch(e){}
+}
+function stopMusic(){
+  if(musicScheduler){clearTimeout(musicScheduler);musicScheduler=null}
+  if(musicTimer){clearInterval(musicTimer);musicTimer=null}
+}
+function updateMusicIcon(){if(settings.music==='off'){musicBtn.setAttribute('data-state','off');musicBtn.classList.add('muted')}else{musicBtn.setAttribute('data-state','on');musicBtn.classList.remove('muted')}}
+musicBtn.addEventListener('click',function(){
+  ensureAudio();
+  if(settings.music==='off'){var t=settings.lastMusic||'light';if(t==='local'&&!localMusicFile){showToast('请先上传本地音乐');t='light'}startMusic(t);showToast('音乐已开启')}
+  else{settings.lastMusic=settings.music;saveSettings();startMusic('off');showToast('音乐已关闭')}
+});
+
+/* ========== 基础工具 ========== */
+function fmtTime(s){s=Math.max(0,Math.floor(s));if(s>=3600)return Math.floor(s/3600)+'h'+Math.floor((s%3600)/60)+'min';if(s>=60)return Math.floor(s/60)+'min'+(s%60)+'s';return s+'s'}
+function inBounds(x,y){return x>=0&&x<cols&&y>=0&&y<rows}
+function idx(x,y){return y*cols+x}
+function forEachNeighbor(x,y,fn){for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){if(dx===0&&dy===0)continue;var nx=x+dx,ny=y+dy;if(inBounds(nx,ny))fn(nx,ny)}}
+function formatDate(d){var y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0'),h=String(d.getHours()).padStart(2,'0'),min=String(d.getMinutes()).padStart(2,'0');return y+'-'+m+'-'+day+' '+h+':'+min}
+function cellFromPoint(cx,cy){
+  var el=document.elementFromPoint(cx,cy);
+  if(!el)return null;
+  var c=el.closest?el.closest('.cell'):null;
+  if(!c||!boardEl.contains(c))return null;
+  var i=+c.dataset.index;
+  if(isNaN(i))return null;
+  return{el:c,x:i%cols,y:Math.floor(i/cols)};
+}
+function showToast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){toastEl.classList.remove('show')},1800)}
+
+/* ========== 模式 ========== */
+function loadMode(){var m=null;try{m=localStorage.getItem(MODE_KEY)}catch(e){}if(m==='classic'||m==='buttons')return m;return isDesktop()?'classic':'buttons'}
+function updateModeUI(){
+  modeBtn.setAttribute('data-state',mode==='buttons'?'on':'off');
+  hintTextEl.textContent=mode==='classic'?'左键翻开 · 右键循环标记 · 滚轮缩放 · 拖动平移 · 长按循环':'点格子选中 → 下方按钮操作 · 双指缩放/拖动 · 双击空白切换全局';
+  actionbar.style.display=mode==='classic'?'none':'flex';
+  updateSelBox();
+}
+
+/* ========== 存档/记录 ========== */
+function saveProgress(){
+  if(!started||over){try{localStorage.removeItem(STORE_KEY+levelKey)}catch(e){}return}
+  var data={level:levelKey,rows:rows,cols:cols,mineCount:mineCount,started:started,over:over,won:won,revealedCount:revealedCount,flagCount:flagCount,seconds:seconds,continuesUsed:continuesUsed,hintsUsed:hintsUsed,selected:selected,warned:warned,grid:grid.map(function(row){return row.map(function(c){return{mine:c.mine,adjacent:c.adjacent,state:c.state,boom:false,wrong:false}})}),savedAt:Date.now()};
+  try{localStorage.setItem(STORE_KEY+levelKey,JSON.stringify(data));localStorage.setItem(LAST_KEY,levelKey)}catch(e){}
+}
+function loadProgress(key){
+  try{var r=localStorage.getItem(STORE_KEY+key);if(!r)return null;var d=JSON.parse(r);if(!d||!d.grid||!d.grid.length)return null;if(d.over){localStorage.removeItem(STORE_KEY+key);return null}return d}catch(e){return null}
+}
+function hasProgress(key){return!!loadProgress(key)}
+function loadRecords(){try{var r=localStorage.getItem(RECORD_KEY);return r?JSON.parse(r)||[]:[]}catch(e){return[]}}
+function saveRecords(arr){try{localStorage.setItem(RECORD_KEY,JSON.stringify(arr))}catch(e){}}
+function getBest(level){var r=loadRecords(),best=null;for(var i=0;i<r.length;i++)if(r[i].level===level&&r[i].won&&(best===null||r[i].time<best))best=r[i].time;return best}
+
+/* ========== 布局 ========== */
+function getViewportRect(){
+  var cs=getComputedStyle(viewportEl);
+  return{w:viewportEl.clientWidth-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0),h:viewportEl.clientHeight-(parseFloat(cs.paddingTop)||0)-(parseFloat(cs.paddingBottom)||0)};
+}
+function layout(){
+  var gap=2,vp=getViewportRect(),vpW=vp.w,vpH=vp.h;
+  if(vpW<100)vpW=window.innerWidth-16;
+  if(vpH<80)vpH=window.innerHeight*.5;
+  var maxCell,minCell;
+  if(isDesktop()){maxCell=64;minCell=24}
+  else if(isTabletLandscape()){vpW-=40;vpH-=20;maxCell=(levelKey==='hard'||levelKey==='insane')?28:36;minCell=16}
+  else{maxCell=(levelKey==='hard'||levelKey==='insane')?36:44;minCell=18}
+  var size=Math.min(Math.floor((vpW-gap*(cols-1))/cols),Math.floor((vpH-gap*(rows-1))/rows));
+  if(!isFinite(size)||size<minCell)size=minCell;
+  if(size>maxCell)size=maxCell;
+  boardEl.style.gridTemplateColumns='repeat('+cols+', '+size+'px)';
+  boardEl.style.gridAutoRows=size+'px';
+  boardEl.style.setProperty('--cell',size+'px');
+}
+
+/* ========== 3x3 选择框 ========== */
+function updateSelBox(){
+  if(!selBox)return;
+  if(mode!=='buttons'||!selected||over||!settings.showSelBox||paused){selBox.style.display='none';return}
+  var size=parseFloat(getComputedStyle(boardEl).getPropertyValue('--cell'))||32,gap=2;
+  var x0=Math.max(0,selected.x-1),y0=Math.max(0,selected.y-1);
+  var x1=Math.min(cols-1,selected.x+1),y1=Math.min(rows-1,selected.y+1);
+  selBox.style.display='block';
+  selBox.style.left=(x0*(size+gap)-3)+'px';
+  selBox.style.top=(y0*(size+gap)-3)+'px';
+  selBox.style.width=((x1-x0+1)*size+(x1-x0)*gap+6)+'px';
+  selBox.style.height=((y1-y0+1)*size+(y1-y0)*gap+6)+'px';
+}
+function updateSelBoxBtn(){selBoxBtn.setAttribute('data-state',settings.showSelBox?'on':'off');selBoxBtn.classList.toggle('muted',!settings.showSelBox)}
+
+/* ========== 视角：缩放/平移 + 全局居中 ========== */
+var scale=1,tx=0,ty=0,MIN_SCALE=.35,MAX_SCALE=2.5;
+function applyTransform(){stageEl.style.transform='translate('+tx+'px,'+ty+'px) scale('+scale+')'}
+function clampTransform(){
+  if(scale<MIN_SCALE)scale=MIN_SCALE;
+  if(scale>MAX_SCALE)scale=MAX_SCALE;
+  var vp=getViewportRect(),vw=vp.w,vh=vp.h,pad=12;
+  var bw=boardEl.offsetWidth*scale,bh=boardEl.offsetHeight*scale;
+  if(bw<=vw-pad*2)tx=(vw-bw)/2;
+  else{if(tx>pad)tx=pad;if(tx<vw-bw-pad)tx=vw-bw-pad}
+  if(bh<=vh-pad*2)ty=(vh-bh)/2;
+  else{if(ty>pad)ty=pad;if(ty<vh-bh-pad)ty=vh-bh-pad}
+}
+
+/* 修复：使用 getBoundingClientRect 精确居中，手机端稳定 */
+function enterGlobalView(silent){
+  globalView=true;
+  scale=1;tx=0;ty=0;
+  stageEl.style.transform='none';
+  // 强制回流，确保读到真实尺寸
+  void stageEl.offsetWidth;
+  var bw=boardEl.offsetWidth,bh=boardEl.offsetHeight;
+  if(!bw||!bh)return;
+  var vpRect=viewportEl.getBoundingClientRect();
+  var cs=getComputedStyle(viewportEl);
+  var padL=parseFloat(cs.paddingLeft)||0,padT=parseFloat(cs.paddingTop)||0,padR=parseFloat(cs.paddingRight)||0,padB=parseFloat(cs.paddingBottom)||0;
+  var contentLeft=vpRect.left+padL;
+  var contentTop=vpRect.top+padT;
+  var contentW=vpRect.width-padL-padR;
+  var contentH=vpRect.height-padT-padB;
+  if(contentW<=0||contentH<=0)return;
+  var stRect=stageEl.getBoundingClientRect();
+  var origLeft=stRect.left-contentLeft;
+  var origTop=stRect.top-contentTop;
+  var pad=isTabletLandscape()?24:12;
+  var s=Math.min((contentW-pad*2)/bw,(contentH-pad*2)/bh);
+  if(s>1)s=1;
+  if(s<MIN_SCALE)s=MIN_SCALE;
+  scale=s;
+  var targetLeft=(contentW-bw*s)/2;
+  var targetTop=(contentH-bh*s)/2;
+  tx=targetLeft-origLeft;
+  ty=targetTop-origTop;
+  applyTransform();
+  if(!silent)showToast('全局视角');
+}
+function autoFitView(forceGlobal){
+  layout();
+  scale=1;tx=0;ty=0;clampTransform();applyTransform();
+  var vp=getViewportRect(),bw=boardEl.offsetWidth,bh=boardEl.offsetHeight;
+  if(forceGlobal||bw>vp.w||bh>vp.h)enterGlobalView(true);
+  else globalView=false;
+}
+function relayout(){
+  layout();
+  if(globalView)enterGlobalView(true);
+  else{scale=1;tx=0;ty=0;clampTransform();applyTransform()}
+  updateSelBox();
+}
+var pendingFitRaf=null,lastFitTime=0;
+function scheduleFit(){
+  if(pendingFitRaf)return;
+  pendingFitRaf=requestAnimationFrame(function(){
+    pendingFitRaf=null;
+    var now=Date.now();
+    if(now-lastFitTime<100){scheduleFit();return}
+    lastFitTime=now;relayout();
+  });
+}
+
+/* ========== 踩雷动画（每个动画自带适配音效） ========== */
+var boomFlashEl=null,boomVideoTimeout=null;
+function triggerShake(kind){document.body.removeAttribute('data-boom-anim');void document.body.offsetWidth;document.body.setAttribute('data-boom-anim',kind);setTimeout(function(){document.body.removeAttribute('data-boom-anim')},1200)}
+function launchBoomAnimation(playSound){
+  var kind=settings.boomAnim;
+  if(kind==='local'){
+    if(boomVideoFile){
+      try{
+        var url=URL.createObjectURL(boomVideoFile.blob);
+        boomVideo.src=url;
+        boomVideo.muted=!soundOn||playSound===false;
+        boomVideo.volume=1;
+        boomVideo.classList.add('show');
+        var pp=boomVideo.play();if(pp&&pp.catch)pp.catch(function(){});
+        clearTimeout(boomVideoTimeout);
+        boomVideoTimeout=setTimeout(function(){boomVideo.classList.remove('show');try{boomVideo.pause();URL.revokeObjectURL(url)}catch(e){}},4000);
+      }catch(e){}
+      triggerShake('explode');
+      return;
+    }
+    kind='explode';
+  }
+  if(playSound!==false)sfxBoom(kind);
+  triggerShake(kind);
+  if(boomFlashEl)boomFlashEl.remove();
+  boomFlashEl=document.createElement('div');
+  boomFlashEl.className='boom-flash';
+  boomFlashEl.setAttribute('data-kind',kind);
+  document.body.appendChild(boomFlashEl);
+  setTimeout(function(){if(boomFlashEl){boomFlashEl.remove();boomFlashEl=null}},1000);
+  if(navigator.vibrate){
+    var vibs={nuke:[120,40,120,40,200],explode:[80,30,120],cartoon:[60,30,60,30,60],glitch:[20,20,20,20,20,20,60],lava:[100,50,100],flash:[50],portal:[20,30,20,30,10],lightning:[150,30,100],shatter:[40,20,40,20,40,20,80],acid:[200,50,200]};
+    try{navigator.vibrate(vibs[kind]||[80,30,120])}catch(e){}
+  }
+}
+
+/* ========== 庆祝动画 ========== */
+var fwParts=[],fwRAF=null,fwEnd=0;
+function stopFireworks(){
+  if(fwRAF){cancelAnimationFrame(fwRAF);fwRAF=null}
+  fwParts=[];fwEnd=0;
+  fwCanvas.classList.remove('show');
+  try{fwCtx.clearRect(0,0,fwCanvas.width,fwCanvas.height)}catch(e){}
+}
+function runParticleCelebration(style){
+  stopFireworks();
+  fwCanvas.width=window.innerWidth;
+  fwCanvas.height=window.innerHeight;
+  fwCanvas.classList.add('show');
+  fwParts=[];
+  var W=fwCanvas.width,H=fwCanvas.height;
+  var count=style==='cascade'?90:style==='balloons'?40:style==='confetti'?120:style==='coins'?60:style==='emojirain'?50:style==='kaleido'?60:70;
+  for(var i=0;i<count;i++)fwParts.push(createPart(style,W,H,i,count));
+  fwEnd=Date.now()+3500;
+  fwLoop();
+}
+function createPart(style,W,H,i,count){
+  var colors=['#ff3b30','#ff9500','#ffcc00','#34c759','#00c7be','#30b0c7','#007aff','#5856d6','#af52de','#ff2d55'];
+  var c=colors[i%colors.length];
+  var p={x:0,y:0,vx:0,vy:0,rot:0,vr:0,size:0,color:c,char:'',kind:'rect'};
+  if(style==='cascade'){p.x=(i/count)*W+Math.random()*20;p.y=-Math.random()*H*0.3;p.vy=2+Math.random()*3;p.vx=(Math.random()-0.5)*1.5;p.kind='rect';p.size=6+Math.random()*8;p.vr=(Math.random()-0.5)*0.2}
+  else if(style==='balloons'){p.x=Math.random()*W;p.y=H+Math.random()*H*0.3;p.vy=-(1.2+Math.random()*1.5);p.vx=(Math.random()-0.5)*0.6;p.kind='circle';p.size=10+Math.random()*12;p.color=colors[Math.floor(Math.random()*colors.length)]}
+  else if(style==='confetti'){p.x=Math.random()*W;p.y=-Math.random()*H;p.vy=2+Math.random()*3;p.vx=(Math.random()-0.5)*2;p.kind='rect';p.size=5+Math.random()*7;p.vr=(Math.random()-0.5)*0.3}
+  else if(style==='ripple'){var cx=W/2,cy=H/2,ang=Math.random()*Math.PI*2,sp=1+Math.random()*2;p.x=cx;p.y=cy;p.vx=Math.cos(ang)*sp;p.vy=Math.sin(ang)*sp;p.kind='circle';p.size=3+Math.random()*4}
+  else if(style==='coins'){p.x=Math.random()*W;p.y=-Math.random()*H*0.5;p.vy=3+Math.random()*3;p.vx=(Math.random()-0.5)*1;p.kind='circle';p.size=8+Math.random()*6;p.color='#ffd60a';p.vr=(Math.random()-0.5)*0.2}
+  else if(style==='emojirain'){p.x=Math.random()*W;p.y=-Math.random()*H*0.5;p.vy=1.5+Math.random()*2;p.vx=(Math.random()-0.5)*1;p.kind='text';p.char=EMOJI_CELEBRATE[Math.floor(Math.random()*EMOJI_CELEBRATE.length)];p.size=18+Math.random()*10}
+  else if(style==='kaleido'){var cx2=W/2,cy2=H/2,ang2=(i/count)*Math.PI*2,rad=Math.min(W,H)*0.3;p.x=cx2+Math.cos(ang2)*rad;p.y=cy2+Math.sin(ang2)*rad;p.vx=Math.cos(ang2)*3;p.vy=Math.sin(ang2)*3;p.kind='line';p.size=2+Math.random()*3;p.color=colors[i%colors.length]}
+  return p;
+}
+function fwLoop(){
+  var now=Date.now();
+  fwCtx.clearRect(0,0,fwCanvas.width,fwCanvas.height);
+  var alive=false;
+  for(var i=0;i<fwParts.length;i++){
+    var p=fwParts[i];
+    p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;
+    if(p.kind==='rect'){fwCtx.save();fwCtx.translate(p.x,p.y);fwCtx.rotate(p.rot);fwCtx.fillStyle=p.color;fwCtx.fillRect(-p.size/2,-p.size/2,p.size,p.size*0.6);fwCtx.restore()}
+    else if(p.kind==='circle'){fwCtx.beginPath();fwCtx.arc(p.x,p.y,p.size,0,Math.PI*2);fwCtx.fillStyle=p.color;fwCtx.fill()}
+    else if(p.kind==='text'){fwCtx.font=p.size+'px sans-serif';fwCtx.textAlign='center';fwCtx.textBaseline='middle';fwCtx.fillText(p.char,p.x,p.y)}
+    else if(p.kind==='line'){fwCtx.beginPath();fwCtx.moveTo(p.x,p.y);fwCtx.lineTo(p.x-p.vx*10,p.y-p.vy*10);fwCtx.strokeStyle=p.color;fwCtx.lineWidth=p.size;fwCtx.stroke()}
+    if(p.y<fwCanvas.height+60&&p.y>-160)alive=true;
+  }
+  if(Date.now()<fwEnd&&alive)fwRAF=requestAnimationFrame(fwLoop);
+  else stopFireworks();
+}
+function showLocalCelebration(images){
+  if(!images||!images.length)return;
+  var idx=0;
+  var el=document.createElement('img');
+  el.src=images[0];
+  el.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;object-fit:contain;z-index:370;background:rgba(0,0,0,.75);pointer-events:none';
+  document.body.appendChild(el);
+  var timer=setInterval(function(){
+    idx++;
+    if(idx>=images.length){clearInterval(timer);el.remove();return}
+    el.src=images[idx];
+  },800);
+  setTimeout(function(){clearInterval(timer);if(el.parentNode)el.parentNode.removeChild(el)},Math.max(3000,images.length*800+1000));
+}
+function launchCelebration(){
+  var c=settings.celebrate;
+  if(c==='off')return;
+  sfxCelebration(c);
+  if(c==='local'){
+    if(celebrateLocalFile&&celebrateLocalFile.images&&celebrateLocalFile.images.length){showLocalCelebration(celebrateLocalFile.images)}
+    return;
+  }
+  runParticleCelebration(c);
+}
+
+/* ========== 游戏核心 ========== */
+function buildBoardEl(){
+  var frag=document.createDocumentFragment(),total=rows*cols;
+  for(var i=0;i<total;i++){var d=document.createElement('div');d.className='cell';d.dataset.index=i;frag.appendChild(d)}
+  boardEl.innerHTML='';boardEl.appendChild(frag);
+}
+function placeMines(safeX,safeY){
+  var forbidden={};
+  forbidden[idx(safeX,safeY)]=1;
+  forEachNeighbor(safeX,safeY,function(nx,ny){forbidden[idx(nx,ny)]=1});
+  var pool=[];
+  for(var i=0;i<rows*cols;i++)if(!forbidden[i])pool.push(i);
+  if(pool.length<mineCount){
+    pool=[];
+    for(var i2=0;i2<rows*cols;i2++)if(i2!==idx(safeX,safeY))pool.push(i2);
+  }
+  for(var k=pool.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1));var t=pool[k];pool[k]=pool[j];pool[j]=t}
+  for(var m=0;m<mineCount&&m<pool.length;m++){
+    var ii=pool[m],mx=ii%cols,my=Math.floor(ii/cols);
+    grid[my][mx].mine=true;
+  }
+  for(var y=0;y<rows;y++)for(var x=0;x<cols;x++){
+    if(grid[y][x].mine){grid[y][x].adjacent=0;continue}
+    var c=0;
+    forEachNeighbor(x,y,function(nx,ny){if(grid[ny][nx].mine)c++});
+    grid[y][x].adjacent=c;
+  }
+}
+function updateCellEl(i){
+  var el=boardEl.children[i];if(!el)return;
+  var x=i%cols,y=Math.floor(i/cols);
+  var c=grid[y][x];
+  var cls='cell',txt='';
+  if(c.state==='revealed'){
+    cls+=' revealed';
+    if(c.mine){
+      cls+=' mine';
+      if(c.boom)cls+=' boom';
+      var mc=getMineChars();
+      txt=c.boom?(mc.boom||'💥'):(mc.mine||'💣');
+    }else if(c.adjacent>0){
+      cls+=' n'+c.adjacent;
+      txt=String(c.adjacent);
+    }
+  }else if(c.state==='flagged'){
+    cls+=' flagged';txt=getFlagChar();
+  }else if(c.state==='question'){
+    cls+=' question';txt=getQuestionChar();
+  }
+  if(c.wrong){cls+=' wrong';txt=getFlagChar()}
+  if(selected&&selected.x===x&&selected.y===y)cls+=' selected';
+  if(hintCell&&hintCell.x===x&&hintCell.y===y){
+    if(hintCell.type==='safe')cls+=' hint-safe';
+    else if(hintCell.type==='mine')cls+=' hint-mine';
+    else cls+=' hint-guess';
+  }
+  el.className=cls;
+  el.textContent=txt;
+}
+function renderBoard(){
+  var kids=boardEl.children;
+  for(var i=0;i<kids.length;i++)updateCellEl(i);
+}
+function updateStatus(){
+  var remain=mineCount-flagCount;
+  if(remain<0)remain=0;
+  minesEl.textContent=remain;
+  timeEl.textContent=fmtTime(seconds);
+  applyFace();
+}
+function updatePausedUI(){
+  document.body.setAttribute('data-paused',paused?'true':'false');
+  pauseBtn.setAttribute('data-state',paused?'paused':'running');
+}
+function startTimer(){
+  if(timerId)return;
+  timerId=setInterval(function(){
+    if(paused||over)return;
+    seconds++;
+    timeEl.textContent=fmtTime(seconds);
+    var w=LEVELS[levelKey].warnAt*60;
+    if(!warned&&seconds>=w){warned=true;showToast('已用时间较长，加油！')}
+  },1000);
+}
+function stopTimer(){if(timerId){clearInterval(timerId);timerId=null}}
+function hideEndedBar(){endedBar.classList.remove('show')}
+function showEndedBar(){endedBar.classList.add('show')}
+
+function newGame(key){
+  key=key||levelKey;
+  levelKey=key;
+  var cfg=LEVELS[levelKey];
+  rows=cfg.rows;cols=cfg.cols;mineCount=cfg.mines;
+  started=false;over=false;won=false;paused=false;
+  revealedCount=0;flagCount=0;seconds=0;selected=null;
+  continuesUsed=0;hintsUsed=0;hintCell=null;warned=false;lastBoomCell=null;
+  clearInterval(timerId);timerId=null;
+  hideEndedBar();stopFireworks();updatePausedUI();
+  try{localStorage.removeItem(STORE_KEY+levelKey)}catch(e){}
+  grid=[];
+  for(var y=0;y<rows;y++){
+    var row=[];
+    for(var x=0;x<cols;x++)row.push({mine:false,adjacent:0,state:'hidden',boom:false,wrong:false});
+    grid.push(row);
+  }
+  buildBoardEl();
+  renderBoard();
+  hintsUsed=0;
+  hintBadge.textContent=LEVELS[levelKey].maxHints;
+  hintBtn.classList.remove('muted');
+  updateStatus();
+  updateSelBox();
+  updateLevelButtons();
+  autoFitView();
+}
+function tryRestoreProgress(key){
+  var d=loadProgress(key);
+  if(!d)return false;
+  levelKey=key;
+  rows=d.rows;cols=d.cols;mineCount=d.mineCount;
+  started=d.started;over=false;won=false;paused=false;
+  revealedCount=d.revealedCount;flagCount=d.flagCount;seconds=d.seconds;
+  continuesUsed=d.continuesUsed||0;hintsUsed=d.hintsUsed||0;
+  selected=d.selected||null;warned=!!d.warned;
+  grid=d.grid.map(function(row){return row.map(function(c){return{mine:c.mine,adjacent:c.adjacent,state:c.state,boom:false,wrong:false}})});
+  buildBoardEl();
+  renderBoard();
+  hintBadge.textContent=Math.max(0,LEVELS[levelKey].maxHints-hintsUsed);
+  if(hintsUsed>=LEVELS[levelKey].maxHints)hintBtn.classList.add('muted');
+  updateStatus();
+  updateSelBox();
+  updateLevelButtons();
+  autoFitView();
+  if(started&&!over)startTimer();
+  return true;
+}
+function revealCell(x,y){
+  if(over||paused)return false;
+  if(!inBounds(x,y))return false;
+  var c=grid[y][x];
+  if(c.state==='revealed'||c.state==='flagged')return false;
+  if(!started){
+    started=true;
+    placeMines(x,y);
+    startTimer();
+  }
+  if(c.mine){
+    c.boom=true;c.state='revealed';
+    lastBoomCell={x:x,y:y};
+    revealAllMines();
+    endGame(false);
+    return true;
+  }
+  floodReveal(x,y);
+  sfxReveal();
+  renderBoard();
+  checkWin();
+  saveProgress();
+  return true;
+}
+function floodReveal(sx,sy){
+  var stack=[[sx,sy]];
+  while(stack.length){
+    var p=stack.pop();
+    var x=p[0],y=p[1];
+    if(!inBounds(x,y))continue;
+    var c=grid[y][x];
+    if(c.state!=='hidden')continue;
+    c.state='revealed';revealedCount++;
+    if(c.adjacent===0){
+      forEachNeighbor(x,y,function(nx,ny){
+        if(grid[ny][nx].state==='hidden'&&!grid[ny][nx].mine)stack.push([nx,ny]);
+      });
+    }
+  }
+}
+function revealAllMines(){
+  for(var y=0;y<rows;y++)for(var x=0;x<cols;x++){
+    var c=grid[y][x];
+    if(c.mine&&c.state!=='flagged'&&c.state!=='revealed'){c.state='revealed'}
+    else if(!c.mine&&c.state==='flagged'){c.wrong=true}
+  }
+}
+function toggleFlag(x,y){
+  if(over||paused)return;
+  var c=grid[y][x];
+  if(c.state==='revealed')return;
+  if(c.state==='hidden'){c.state='flagged';flagCount++;sfxFlag()}
+  else if(c.state==='flagged'){c.state='hidden';flagCount--;sfxUnflag()}
+  else if(c.state==='question'){c.state='flagged';flagCount++;sfxFlag()}
+  updateCellEl(idx(x,y));updateStatus();checkWin();saveProgress();
+}
+function toggleQuestion(x,y){
+  if(over||paused)return;
+  var c=grid[y][x];
+  if(c.state==='revealed')return;
+  if(c.state==='hidden'){c.state='question';sfxQuestion()}
+  else if(c.state==='flagged'){c.state='question';flagCount--;sfxQuestion()}
+  else if(c.state==='question'){c.state='hidden';sfxQuestion()}
+  updateCellEl(idx(x,y));updateStatus();saveProgress();
+}
+function cycleMark(cell){
+  if(over||paused)return;
+  var c=grid[cell.y][cell.x];
+  if(c.state==='revealed')return;
+  if(c.state==='hidden'){c.state='flagged';flagCount++;sfxFlag()}
+  else if(c.state==='flagged'){c.state='question';flagCount--;sfxQuestion()}
+  else if(c.state==='question'){c.state='hidden';sfxUnflag()}
+  updateCellEl(idx(cell.x,cell.y));updateStatus();saveProgress();
+}
+function chordCell(x,y){
+  if(over||paused)return;
+  var c=grid[y][x];
+  if(c.state!=='revealed'||c.adjacent===0)return;
+  var flags=0;
+  forEachNeighbor(x,y,function(nx,ny){if(grid[ny][nx].state==='flagged')flags++});
+  if(flags!==c.adjacent)return;
+  var boom=false;
+  forEachNeighbor(x,y,function(nx,ny){
+    var nc=grid[ny][nx];
+    if(nc.state==='hidden'||nc.state==='question'){
+      if(nc.mine){nc.boom=true;nc.state='revealed';boom=true}
+      else floodReveal(nx,ny);
+    }
+  });
+  if(boom){lastBoomCell=null;revealAllMines();endGame(false)}
+  else{sfxReveal();checkWin();saveProgress()}
+  renderBoard();
+}
+function checkWin(){
+  if(over)return;
+  for(var y=0;y<rows;y++)for(var x=0;x<cols;x++){
+    var c=grid[y][x];
+    if(!c.mine&&c.state!=='revealed')return;
+  }
+  endGame(true);
+}
+function endGame(isWin){
+  if(over)return;
+  over=true;won=isWin;
+  stopTimer();
+  if(isWin){
+    sfxWin();
+    for(var y=0;y<rows;y++)for(var x=0;x<cols;x++){
+      var c=grid[y][x];
+      if(c.mine&&c.state!=='flagged'){c.state='flagged';flagCount++}
+    }
+    renderBoard();updateStatus();
+    launchCelebration();
+    showWinModal();
+    if(levelKey==='hard'&&!localStorage.getItem(INSANE_KEY)){
+      localStorage.setItem(INSANE_KEY,'1');
+      checkInsaneUnlock();
+      showToast('🎉 解锁地狱难度');
+    }
+  }else{
+    launchBoomAnimation();
+    renderBoard();updateStatus();
+    showEndedBar();
+  }
+  applyFace();
+  saveProgress();
+}
+function continueAfterBoom(){
+  if(continuesUsed>=LEVELS[levelKey].maxContinues){showToast('没有续命机会了');return}
+  continuesUsed++;
+  over=false;won=false;
+  for(var y=0;y<rows;y++)for(var x=0;x<cols;x++){
+    var c=grid[y][x];
+    if(c.mine&&c.state!=='flagged'){c.state='hidden';c.boom=false;c.wrong=false}
+  }
+  if(lastBoomCell){
+    var bc=grid[lastBoomCell.y][lastBoomCell.x];
+    bc.state='flagged';flagCount++;
+    lastBoomCell=null;
+  }
+  updateStatus();renderBoard();
+  startTimer();
+  saveProgress();
+}
+function showWinModal(){
+  winInfo.textContent='用时 '+fmtTime(seconds);
+  var best=getBest(levelKey);
+  if(best===null||seconds<best)winCompare.textContent='🎉 新纪录！';
+  else winCompare.textContent='最佳：'+fmtTime(best);
+  winMask.classList.add('show');
+}
+function saveWinRecord(){
+  var records=loadRecords();
+  records.push({level:levelKey,time:seconds,continues:continuesUsed,hints:hintsUsed,date:Date.now(),won:true});
+  saveRecords(records);
+  winMask.classList.remove('show');
+  showEndedBar();
+  showToast('已保存记录');
+}
+function useHint(){
+  if(over||paused)return;
+  if(!started){showToast('先翻开一格开始游戏');return}
+  if(hintsUsed>=LEVELS[levelKey].maxHints){showToast('提示已用完');return}
+  hintsUsed++;
+  hintBadge.textContent=Math.max(0,LEVELS[levelKey].maxHints-hintsUsed);
+  if(hintsUsed>=LEVELS[levelKey].maxHints)hintBtn.classList.add('muted');
+  var safe=null,guess=null;
+  for(var y=0;y<rows;y++)for(var x=0;x<cols;x++){
+    var c=grid[y][x];
+    if(c.state==='hidden'||c.state==='question'){
+      if(!c.mine){safe={x:x,y:y,type:'safe'};break}
+      else if(!guess)guess={x:x,y:y,type:'mine'};
+    }
+  }
+  if(safe)hintCell=safe;
+  else if(guess)hintCell=guess;
+  if(hintCell){
+    sfxHint();
+    renderBoard();
+    setTimeout(function(){hintCell=null;renderBoard()},2500);
+  }
+}
+
+/* ========== 记录抽屉 ========== */
+function renderRecords(){
+  var list=loadRecords();
+  if(!drawerBody)return;
+  if(!list.length){drawerBody.innerHTML='<div class="empty">还没有记录</div>';return}
+  var lvNames={easy:'初级',medium:'中级',hard:'高级',insane:'地狱'};
+  drawerBody.innerHTML='';
+  list.slice().reverse().forEach(function(r){
+    var item=document.createElement('div');
+    item.className='rec';
+    var cont=r.continues?'<span class="rec-cont">续'+r.continues+'</span>':'';
+    var hint=r.hints?'<span class="rec-hint">提示'+r.hints+'</span>':'';
+    item.innerHTML='<span class="rec-lv">'+(lvNames[r.level]||r.level)+'</span><span class="rec-time">'+fmtTime(r.time)+'</span>'+cont+hint+'<span class="rec-date">'+formatDate(new Date(r.date))+'</span>';
+    drawerBody.appendChild(item);
+  });
+}
+
+/* ========== 设置面板渲染 ========== */
+var settingsCollapseInit=false;
+function ensureSettingsCollapse(){
+  if(settingsCollapseInit)return;
+  settingsCollapseInit=true;
+  if(!settingsMask)return;
+  function collapseAll(){
+    qsa('.category',settingsMask).forEach(function(c){c.classList.add('collapsed')});
+  }
+  collapseAll();
+  if(window.MutationObserver){
+    var mo=new MutationObserver(function(muts){
+      for(var i=0;i<muts.length;i++){
+        if(muts[i].attributeName==='class'&&settingsMask.classList.contains('show')){
+          collapseAll();break;
+        }
+      }
+    });
+    mo.observe(settingsMask,{attributes:true,attributeFilter:['class']});
+  }
+}
+function makeOptionGrid(container,items,currentId,onSelect,previewFn){
+  if(!container)return;
+  container.innerHTML='';
+  items.forEach(function(it){
+    var btn=document.createElement('button');
+    btn.className='option'+(it.id===currentId?' selected':'');
+    btn.dataset.id=it.id;
+    var prev=previewFn?previewFn(it):(it.icon||'');
+    btn.innerHTML='<div class="opt-preview">'+(prev||escHtml(it.name||it.id))+'</div><span>'+escHtml(it.name||it.id)+'</span>';
+    btn.addEventListener('click',function(){onSelect(it)});
+    container.appendChild(btn);
+  });
+}
+function refreshSelected(container,id){
+  if(!container)return;
+  qsa('.option',container).forEach(function(b){b.classList.toggle('selected',b.dataset.id===id)});
+}
+function renderPresets(){
+  var list=loadPresets();
+  var container=$('preset-list');
+  if(!container)return;
+  if(!list.length){container.innerHTML='<div class="empty-preset">还没有预设</div>';return}
+  container.innerHTML='';
+  list.forEach(function(p,i){
+    var item=document.createElement('div');
+    item.className='preset-item';
+    item.innerHTML='<span class="name">'+escHtml(p.name)+'</span><button class="apply">应用</button><button class="del">删除</button>';
+    item.querySelector('.apply').addEventListener('click',function(){applySnapshot(p);showToast('已应用')});
+    item.querySelector('.del').addEventListener('click',function(){var l=loadPresets();l.splice(i,1);savePresets(l);renderPresets()});
+    container.appendChild(item);
+  });
+}
+function renderSettings(){
+  var body=settingsMask.querySelector('.settings-body');
+  var sc=body?body.scrollTop:0;
+
+  /* 皮肤 */
+  var skinItems=SKINS.concat([{id:'diy',name:'自定义'}]);
+  makeOptionGrid($('skin-options'),skinItems,settings.skin,function(it){
+    settings.skin=it.id;saveSettings();applySkin();
+    $('skin-diy').classList.toggle('show',it.id==='diy');
+    refreshSelected($('skin-options'),it.id);
+  },function(it){
+    if(it.id==='diy')return '🎨';
+    return '<div style="width:100%;height:100%;border-radius:7px;background:'+it.vars.hidden+'"></div>';
+  });
+  $('skin-diy').classList.toggle('show',settings.skin==='diy');
+
+  /* 数字风格 */
+  makeOptionGrid($('num-options'),NUMSTYLES,settings.numStyle,function(it){
+    settings.numStyle=it.id;saveSettings();applySkin();refreshSelected($('num-options'),it.id);
+  },function(it){return '<span style="font-weight:900;font-size:16px">8</span>'});
+
+  /* 按钮大小 */
+  makeOptionGrid($('btn-size-options'),BTNSIZES,settings.btnSize,function(it){
+    settings.btnSize=it.id;saveSettings();applyButtonStyle();refreshSelected($('btn-size-options'),it.id);
+  });
+  /* 按钮颜色 */
+  var btnColorItems=BTNCOLORS.concat([{id:'diy',name:'自定义'}]);
+  makeOptionGrid($('btn-color-options'),btnColorItems,settings.btnColor,function(it){
+    settings.btnColor=it.id;saveSettings();applyButtonStyle();
+    $('btn-diy').classList.toggle('show',it.id==='diy');
+    refreshSelected($('btn-color-options'),it.id);
+  },function(it){
+    if(it.id==='diy')return '🎨';
+    return '<div style="width:100%;height:100%;border-radius:7px;background:'+it.primary+'"></div>';
+  });
+  $('btn-diy').classList.toggle('show',settings.btnColor==='diy');
+  /* 按钮字体 */
+  makeOptionGrid($('btn-font-options'),BTNFONTS,settings.btnFont,function(it){
+    settings.btnFont=it.id;saveSettings();applyButtonStyle();refreshSelected($('btn-font-options'),it.id);
+  });
+
+  /* 表情 */
+  var faceItems=FACES.concat([{id:'diy',name:'自定义'},{id:'local',name:'本地图片'}]);
+  makeOptionGrid($('face-options'),faceItems,settings.faceAppearance,function(it){
+    settings.faceAppearance=it.id;saveSettings();applyFace();
+    $('face-diy').classList.toggle('show',it.id==='diy');
+    $('face-local').classList.toggle('show',it.id==='local');
+    refreshSelected($('face-options'),it.id);
+  },function(it){
+    if(it.id==='diy')return '✏️';
+    if(it.id==='local')return '📁';
+    return it.normal||'🙂';
+  });
+  $('face-diy').classList.toggle('show',settings.faceAppearance==='diy');
+  $('face-local').classList.toggle('show',settings.faceAppearance==='local');
+  updateFaceLocalUI();
+
+  /* 旗子 */
+  var flagItems=FLAGFACES.concat([{id:'diy',name:'自定义'}]);
+  makeOptionGrid($('flagface-options'),flagItems,settings.flagFace,function(it){
+    settings.flagFace=it.id;saveSettings();renderBoard();
+    $('flagface-diy').classList.toggle('show',it.id==='diy');
+    refreshSelected($('flagface-options'),it.id);
+  },function(it){return it.flag||'✏️'});
+  $('flagface-diy').classList.toggle('show',settings.flagFace==='diy');
+
+  /* 疑问 */
+  var questionItems=QUESTIONFACES.concat([{id:'diy',name:'自定义'}]);
+  makeOptionGrid($('questionface-options'),questionItems,settings.questionFace,function(it){
+    settings.questionFace=it.id;saveSettings();renderBoard();
+    $('questionface-diy').classList.toggle('show',it.id==='diy');
+    refreshSelected($('questionface-options'),it.id);
+  },function(it){return it.question||'✏️'});
+  $('questionface-diy').classList.toggle('show',settings.questionFace==='diy');
+
+  /* 雷 */
+  var mineItems=MINEFACES.concat([{id:'diy',name:'自定义'}]);
+  makeOptionGrid($('mineface-options'),mineItems,settings.mineFace,function(it){
+    settings.mineFace=it.id;saveSettings();renderBoard();
+    $('mineface-diy').classList.toggle('show',it.id==='diy');
+    refreshSelected($('mineface-options'),it.id);
+  },function(it){return it.mine||'✏️'});
+  $('mineface-diy').classList.toggle('show',settings.mineFace==='diy');
+
+  /* 庆祝 */
+  makeOptionGrid($('celebrate-options'),CELEBRATES,settings.celebrate,function(it){
+    settings.celebrate=it.id;saveSettings();
+    $('celebrate-local-block').classList.toggle('show',it.id==='local');
+    refreshSelected($('celebrate-options'),it.id);
+    if(it.id!=='off'&&it.id!=='local'&&soundOn){try{sfxCelebration(it.id)}catch(e){}}
+  },function(it){return it.icon||'🎉'});
+  $('celebrate-local-block').classList.toggle('show',settings.celebrate==='local');
+
+  /* 踩雷动画（自带声音） */
+  makeOptionGrid($('boomanim-options'),BOOMANIMS,settings.boomAnim,function(it){
+    settings.boomAnim=it.id;saveSettings();
+    $('boomanim-local-block').classList.toggle('show',it.id==='local');
+    refreshSelected($('boomanim-options'),it.id);
+    if(it.id!=='local'){
+      var prev=soundOn;soundOn=true;try{sfxBoom(it.id)}catch(e){}soundOn=prev;
+      launchBoomAnimation(false);
+    }
+  },function(it){return it.icon||'💥'});
+  $('boomanim-local-block').classList.toggle('show',settings.boomAnim==='local');
+
+  /* 翻格音效 */
+  makeOptionGrid($('reveal-options'),REVEALSOUNDS,settings.revealSound,function(it){
+    settings.revealSound=it.id;saveSettings();
+    $('reveal-local-block').classList.toggle('show',it.id==='local');
+    refreshSelected($('reveal-options'),it.id);
+    if(it.id!=='local'&&soundOn){var s=REVEALSOUNDS.filter(function(x){return x.id===it.id})[0];if(s&&s.params)playParams(s.params)}
+  },function(it){return it.icon||'🔊'});
+  $('reveal-local-block').classList.toggle('show',settings.revealSound==='local');
+
+  /* 背景音乐 */
+  makeOptionGrid($('music-options'),MUSICS,settings.music,function(it){
+    startMusic(it.id);
+    $('music-local-block').classList.toggle('show',it.id==='local');
+    refreshSelected($('music-options'),it.id);
+  },function(it){return it.icon||'🎵'});
+  $('music-local-block').classList.toggle('show',settings.music==='local');
+
+  renderPresets();
+  if(body)body.scrollTop=sc;
+}
+
+/* ========== 本地文件上传 ========== */
+function compressImage(file,size,cb){
+  var reader=new FileReader();
+  reader.onload=function(){
+    var img=new Image();
+    img.onload=function(){
+      var cv=document.createElement('canvas');
+      cv.width=size;cv.height=size;
+      var ctx=cv.getContext('2d');
+      var s=Math.min(img.width,img.height);
+      var sx=(img.width-s)/2,sy=(img.height-s)/2;
+      ctx.drawImage(img,sx,sy,s,s,0,0,size,size);
+      cb(cv.toDataURL('image/png'));
+    };
+    img.onerror=function(){cb(null)};
+    img.src=reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+localMusicInput.addEventListener('change',function(){
+  var f=this.files&&this.files[0];if(!f)return;
+  dbPut('music',f).then(function(){
+    localMusicFile={blob:f,name:f.name};
+    updateLocalMusicUI();showToast('已上传');
+    if(settings.music==='local')playLocalMusic();
+  }).catch(function(){showToast('上传失败')});
+  this.value='';
+});
+revealLocalInput.addEventListener('change',function(){
+  var f=this.files&&this.files[0];if(!f)return;
+  dbPut('reveal_audio',f).then(function(){
+    revealLocalFile={blob:f,name:f.name};
+    updateRevealLocalUI();showToast('已上传');
+  }).catch(function(){showToast('上传失败')});
+  this.value='';
+});
+faceLocalInput.addEventListener('change',function(){
+  var f=this.files&&this.files[0];if(!f)return;
+  compressImage(f,96,function(dataUrl){
+    if(!dataUrl){showToast('图片处理失败');return}
+    settings.faceLocal[faceLocalKey]=dataUrl;
+    saveSettings();updateFaceLocalUI();applyFace();
+    showToast('已上传');
+  });
+  this.value='';
+});
+celebrateLocalInput.addEventListener('change',function(){
+  var files=[].slice.call(this.files||[]);
+  if(!files.length)return;
+  files=files.slice(0,5);
+  var results=[],done=0;
+  files.forEach(function(f,i){
+    compressImage(f,512,function(dataUrl){
+      results[i]=dataUrl;done++;
+      if(done===files.length){
+        celebrateLocalFile={images:results};
+        try{localStorage.setItem('ms_celebrate_local',JSON.stringify(results))}catch(e){showToast('存储空间不足')}
+        updateCelebrateLocalUI();showToast('已上传 '+results.length+' 张');
+      }
+    });
+  });
+  this.value='';
+});
+boomanimLocalInput.addEventListener('change',function(){
+  var f=this.files&&this.files[0];if(!f)return;
+  if(f.size>50*1024*1024){showToast('视频不能超过50MB');this.value='';return}
+  dbPut('boom_video',f).then(function(){
+    boomVideoFile={blob:f,name:f.name};
+    updateBoomanimLocalUI();showToast('已上传');
+  }).catch(function(){showToast('上传失败')});
+  this.value='';
+});
+$('celebrate-local-select').addEventListener('click',function(){celebrateLocalInput.click()});
+$('celebrate-local-clear').addEventListener('click',function(){
+  celebrateLocalFile=null;
+  try{localStorage.removeItem('ms_celebrate_local')}catch(e){}
+  updateCelebrateLocalUI();showToast('已清除');
+});
+$('celebrate-local-play').addEventListener('click',function(){
+  if(!celebrateLocalFile||!celebrateLocalFile.images.length){showToast('请先上传');return}
+  showLocalCelebration(celebrateLocalFile.images);
+});
+$('boomanim-local-select').addEventListener('click',function(){boomanimLocalInput.click()});
+$('boomanim-local-clear').addEventListener('click',function(){
+  boomVideoFile=null;dbDel('boom_video');
+  updateBoomanimLocalUI();showToast('已清除');
+});
+$('boomanim-local-play').addEventListener('click',function(){
+  if(!boomVideoFile){showToast('请先上传');return}
+  var url=URL.createObjectURL(boomVideoFile.blob);
+  boomVideo.src=url;boomVideo.muted=!soundOn;boomVideo.classList.add('show');
+  boomVideo.play().catch(function(){});
+  clearTimeout(boomVideoTimeout);
+  boomVideoTimeout=setTimeout(function(){boomVideo.classList.remove('show');try{boomVideo.pause();URL.revokeObjectURL(url)}catch(e){}},4000);
+});
+$('local-music-select').addEventListener('click',function(){localMusicInput.click()});
+$('local-music-play').addEventListener('click',function(){
+  if(!localMusicFile){showToast('请先上传');return}
+  var url=URL.createObjectURL(localMusicFile.blob),a=new Audio(url);
+  a.volume=.6;a.play().catch(function(){});
+  a.onended=a.onerror=function(){try{URL.revokeObjectURL(url)}catch(e){}};
+});
+$('local-music-clear').addEventListener('click',function(){
+  localMusicFile=null;stopLocalMusic();dbDel('music');
+  updateLocalMusicUI();showToast('已清除');
+});
+$('reveal-local-select').addEventListener('click',function(){revealLocalInput.click()});
+$('reveal-local-play').addEventListener('click',function(){
+  if(!revealLocalFile){showToast('请先上传');return}
+  playLocalEffect(revealLocalFile.blob,.6);
+});
+$('reveal-local-clear').addEventListener('click',function(){
+  revealLocalFile=null;dbDel('reveal_audio');
+  updateRevealLocalUI();showToast('已清除');
+});
+qsa('.face-local-select').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    faceLocalKey=btn.dataset.key;
+    faceLocalInput.click();
+  });
+});
+
+/* ========== Emoji 选择器 ========== */
+function openEmojiPicker(targetId,key){
+  emojiPickerMask.classList.add('show');
+  emojiGrid.innerHTML='';
+  EMOJI_LIST.forEach(function(e){
+    var b=document.createElement('button');
+    b.textContent=e;
+    b.addEventListener('click',function(){
+      var inp=document.querySelector('#'+targetId+' input[data-key="'+key+'"]');
+      if(inp)inp.value=e;
+      if(targetId==='face-diy')settings.faceDiy[key]=e;
+      else if(targetId==='flagface-diy')settings.flagFaceDiy[key]=e;
+      else if(targetId==='questionface-diy')settings.questionFaceDiy[key]=e;
+      else if(targetId==='mineface-diy')settings.mineFaceDiy[key]=e;
+      saveSettings();applyFace();renderBoard();
+      emojiPickerMask.classList.remove('show');
+    });
+    emojiGrid.appendChild(b);
+  });
+}
+qsa('.emoji-btn').forEach(function(btn){
+  btn.addEventListener('click',function(){openEmojiPicker(btn.dataset.target,btn.dataset.key)});
+});
+$('emoji-picker-close').addEventListener('click',function(){emojiPickerMask.classList.remove('show')});
+emojiPickerMask.addEventListener('click',function(e){if(e.target===emojiPickerMask)emojiPickerMask.classList.remove('show')});
+
+/* ========== 预设 ========== */
+$('preset-save').addEventListener('click',function(){
+  var name=prompt('预设名称：','我的搭配');
+  if(!name)return;
+  var list=loadPresets();
+  list.push(currentSnapshot(name));
+  savePresets(list);renderPresets();showToast('已保存');
+});
+
+/* ========== DIY 输入绑定 ========== */
+function bindDiyInputs(){
+  qsa('#skin-diy input[type="color"]').forEach(function(inp){
+    inp.value=settings.skinDiy[inp.dataset.key]||'#ffffff';
+    inp.addEventListener('input',function(){settings.skinDiy[inp.dataset.key]=inp.value;saveSettings();applySkin()});
+  });
+  qsa('#btn-diy input[type="color"]').forEach(function(inp){
+    var key=inp.dataset.key;
+    if(key==='fg')inp.value=settings.btnDiy.fg||'#ffffff';
+    else inp.value=settings.btnDiy[key]||'#2f6fed';
+    inp.addEventListener('input',function(){settings.btnDiy[key]=inp.value;saveSettings();applyButtonStyle()});
+  });
+  qsa('#face-diy input[type="text"]').forEach(function(inp){
+    inp.value=settings.faceDiy[inp.dataset.key]||'';
+    inp.addEventListener('input',function(){settings.faceDiy[inp.dataset.key]=inp.value;saveSettings();applyFace()});
+  });
+  qsa('#flagface-diy input[type="text"]').forEach(function(inp){
+    inp.value=settings.flagFaceDiy[inp.dataset.key]||'';
+    inp.addEventListener('input',function(){settings.flagFaceDiy[inp.dataset.key]=inp.value;saveSettings();renderBoard()});
+  });
+  qsa('#questionface-diy input[type="text"]').forEach(function(inp){
+    inp.value=settings.questionFaceDiy[inp.dataset.key]||'';
+    inp.addEventListener('input',function(){settings.questionFaceDiy[inp.dataset.key]=inp.value;saveSettings();renderBoard()});
+  });
+  qsa('#mineface-diy input[type="text"]').forEach(function(inp){
+    inp.value=settings.mineFaceDiy[inp.dataset.key]||'';
+    inp.addEventListener('input',function(){settings.mineFaceDiy[inp.dataset.key]=inp.value;saveSettings();renderBoard()});
+  });
+}
+
+/* ========== 分类折叠 ========== */
+qsa('.category-header').forEach(function(h){
+  h.addEventListener('click',function(){
+    var cat=h.closest('.category');
+    if(cat)cat.classList.toggle('collapsed');
+  });
+});
+
+/* ========== 棋盘交互 ========== */
+var pointerState=null,pinchState=null,longPressTimer=null,lastTap={time:0,blank:false};
+function handleClick(cell,e){
+  if(over||paused)return;
+  if(mode==='classic'){
+    revealCell(cell.x,cell.y);
+    return;
+  }
+  var now=Date.now();
+  if(now-lastTap.time<300&&lastTap.x===cell.x&&lastTap.y===cell.y){
+    selected=null;
+    revealCell(cell.x,cell.y);
+    updateSelBox();
+    renderBoard();
+  }else{
+    selected={x:cell.x,y:cell.y};
+    sfxSelect();
+    updateSelBox();
+    renderBoard();
+    lastTap={time:now,x:cell.x,y:cell.y,blank:false};
+  }
+}
+function handleLongPress(cell){
+  if(over||paused)return;
+  cycleMark(cell);
+}
+boardEl.addEventListener('pointerdown',function(e){
+  if(e.pointerType==='mouse'&&e.button!==0&&e.button!==2)return;
+  if(pinchState)return;
+  pointerState={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,startTx:tx,startTy:ty,time:Date.now(),cell:cellFromPoint(e.clientX,e.clientY),moved:false,button:e.button,longPressed:false};
+  if(e.button===0){
+    clearTimeout(longPressTimer);
+    longPressTimer=setTimeout(function(){
+      if(pointerState&&!pointerState.moved&&pointerState.cell){
+        pointerState.longPressed=true;
+        handleLongPress(pointerState.cell);
+      }
+    },500);
+  }
+});
+boardEl.addEventListener('pointermove',function(e){
+  if(!pointerState||pointerState.id!==e.pointerId)return;
+  var dx=e.clientX-pointerState.startX,dy=e.clientY-pointerState.startY;
+  if(!pointerState.moved&&Math.sqrt(dx*dx+dy*dy)>8){
+    pointerState.moved=true;
+    clearTimeout(longPressTimer);
+  }
+  if(pointerState.moved&&scale>1.001){
+    tx=pointerState.startTx+dx;
+    ty=pointerState.startTy+dy;
+    clampTransform();
+    applyTransform();
+  }
+});
+function endPointer(e){
+  if(!pointerState||pointerState.id!==e.pointerId)return;
+  clearTimeout(longPressTimer);
+  var wasMoved=pointerState.moved,wasLong=pointerState.longPressed,cell=pointerState.cell,btn=pointerState.button;
+  pointerState=null;
+  if(wasLong||wasMoved)return;
+  if(cell){
+    if(btn===2){cycleMark(cell);return}
+    handleClick(cell,e);
+  }else{
+    var now=Date.now();
+    if(now-lastTap.time<400&&lastTap.blank){enterGlobalView()}
+    lastTap={time:now,blank:true};
+  }
+}
+boardEl.addEventListener('pointerup',endPointer);
+boardEl.addEventListener('pointercancel',function(e){
+  if(pointerState&&pointerState.id===e.pointerId){clearTimeout(longPressTimer);pointerState=null}
+});
+boardEl.addEventListener('contextmenu',function(e){
+  e.preventDefault();
+  var cell=cellFromPoint(e.clientX,e.clientY);
+  if(cell)cycleMark(cell);
+});
+function distance(a,b){var dx=a.clientX-b.clientX,dy=a.clientY-b.clientY;return Math.sqrt(dx*dx+dy*dy)}
+boardEl.addEventListener('touchstart',function(e){
+  if(e.touches.length===2){
+    e.preventDefault();
+    clearTimeout(longPressTimer);
+    pointerState=null;
+    pinchState={startDist:distance(e.touches[0],e.touches[1]),startScale:scale};
+  }
+},{passive:false});
+boardEl.addEventListener('touchmove',function(e){
+  if(e.touches.length===2&&pinchState){
+    e.preventDefault();
+    var d=distance(e.touches[0],e.touches[1]);
+    var s=pinchState.startScale*(d/pinchState.startDist);
+    if(s<MIN_SCALE)s=MIN_SCALE;
+    if(s>MAX_SCALE)s=MAX_SCALE;
+    scale=s;
+    clampTransform();
+    applyTransform();
+  }
+},{passive:false});
+boardEl.addEventListener('touchend',function(e){
+  if(e.touches.length<2)pinchState=null;
+});
+viewportEl.addEventListener('wheel',function(e){
+  e.preventDefault();
+  var f=e.deltaY<0?1.1:0.9;
+  var ns=scale*f;
+  if(ns<MIN_SCALE)ns=MIN_SCALE;
+  if(ns>MAX_SCALE)ns=MAX_SCALE;
+  scale=ns;
+  clampTransform();
+  applyTransform();
+},{passive:false});
+
+/* ========== 操作栏按钮 ========== */
+actReveal.addEventListener('click',function(){
+  if(!selected||over||paused)return;
+  var s=selected;selected=null;
+  revealCell(s.x,s.y);
+  updateSelBox();
+});
+actFlag.addEventListener('click',function(){
+  if(!selected||over||paused)return;
+  var s=selected;selected=null;
+  toggleFlag(s.x,s.y);
+  updateSelBox();
+  renderBoard();
+});
+actQuestion.addEventListener('click',function(){
+  if(!selected||over||paused)return;
+  var s=selected;selected=null;
+  toggleQuestion(s.x,s.y);
+  updateSelBox();
+  renderBoard();
+});
+
+/* ========== 关卡切换 ========== */
+function updateLevelButtons(){
+  qsa('.lv').forEach(function(b){b.classList.toggle('active',b.dataset.level===levelKey)});
+}
+qsa('.lv').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    var lv=btn.dataset.level;
+    if(!LEVELS[lv])return;
+    if(btn.style.display==='none')return;
+    newGame(lv);
+    showToast(LEVELS[lv].name);
+  });
+});
+function checkInsaneUnlock(){
+  var unlocked=localStorage.getItem(INSANE_KEY)==='1';
+  var btn=document.querySelector('.lv[data-level="insane"]');
+  if(btn)btn.style.display=unlocked?'':'none';
+}
+
+/* ========== 菜单 / 抽屉 / 暂停 / 提示 / 全局 ========== */
+$('menu-btn').addEventListener('click',function(){drawerMask.classList.add('show');renderRecords()});
+$('drawer-close').addEventListener('click',function(){drawerMask.classList.remove('show')});
+drawerMask.addEventListener('click',function(e){if(e.target===drawerMask)drawerMask.classList.remove('show')});
+$('drawer-clear').addEventListener('click',function(){
+  if(!confirm('确定清空所有记录？'))return;
+  saveRecords([]);renderRecords();showToast('已清空');
+});
+pauseBtn.addEventListener('click',function(){
+  if(over||!started)return;
+  paused=!paused;
+  updatePausedUI();
+  showToast(paused?'已暂停':'继续');
+});
+hintBtn.addEventListener('click',useHint);
+$('tool-global').addEventListener('click',function(){enterGlobalView()});
+soundBtn.addEventListener('click',function(){
+  soundOn=!soundOn;
+  soundBtn.setAttribute('data-state',soundOn?'on':'off');
+  soundBtn.classList.toggle('muted',!soundOn);
+  showToast(soundOn?'音效开启':'音效关闭');
+});
+selBoxBtn.addEventListener('click',function(){
+  settings.showSelBox=!settings.showSelBox;
+  saveSettings();updateSelBoxBtn();updateSelBox();
+});
+modeBtn.addEventListener('click',function(){
+  mode=mode==='buttons'?'classic':'buttons';
+  try{localStorage.setItem(MODE_KEY,mode)}catch(e){}
+  updateModeUI();
+  showToast(mode==='buttons'?'按钮模式':'经典模式');
+});
+$('tool-settings').addEventListener('click',function(){
+  settingsMask.classList.add('show');
+  renderSettings();
+  ensureSettingsCollapse();
+});
+$('settings-close').addEventListener('click',function(){settingsMask.classList.remove('show')});
+settingsMask.addEventListener('click',function(e){if(e.target===settingsMask)settingsMask.classList.remove('show')});
+
+/* ========== 弹窗按钮 ========== */
+$('modal-restart').addEventListener('click',function(){modalMask.classList.remove('show');newGame(levelKey)});
+$('modal-continue').addEventListener('click',function(){modalMask.classList.remove('show');continueAfterBoom()});
+$('win-discard').addEventListener('click',function(){winMask.classList.remove('show');showEndedBar()});
+$('win-save').addEventListener('click',function(){saveWinRecord()});
+$('ended-restart').addEventListener('click',function(){newGame(levelKey)});
+
+/* ========== 窗口事件 ========== */
+window.addEventListener('resize',scheduleFit);
+window.addEventListener('orientationchange',function(){setTimeout(scheduleFit,200)});
+window.addEventListener('load',function(){setTimeout(scheduleFit,80)});
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden&&started&&!over&&!paused){paused=true;updatePausedUI()}
+});
+
+/* ========== 初始化 ========== */
+function init(){
+  loadSettings();
+  mode=loadMode();
+  try{levelKey=localStorage.getItem(LAST_KEY)||'easy'}catch(e){levelKey='easy'}
+  if(!LEVELS[levelKey])levelKey='easy';
+  checkInsaneUnlock();
+  applySkin();
+  applyButtonStyle();
+  updateModeUI();
+  updateMusicIcon();
+  updateSelBoxBtn();
+  bindDiyInputs();
+  loadAllLocalFiles();
+  updateLevelButtons();
+  if(!tryRestoreProgress(levelKey))newGame(levelKey);
+  setTimeout(scheduleFit,60);
+  setTimeout(scheduleFit,300);
+}
+init();
+})();
+</script>
+</body>
+</html>
